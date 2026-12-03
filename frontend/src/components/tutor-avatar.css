@@ -52,3 +52,6 @@
 @media (prefers-reduced-motion: reduce) {
   .nova-tutor-avatar *, .nova-tutor-avatar *::before, .nova-tutor-avatar *::after { animation: none !important; transition: none !important; }
 }
+
+.nova-avatar-custom-color { position: relative; display: inline-flex; width: 27px; height: 27px; align-items: center; justify-content: center; overflow: hidden; border: 1px dashed rgba(203,213,225,.55); border-radius: 50%; color: #cbd5e1; font-size: 1rem; cursor: pointer; }
+.nova-avatar-custom-color input { position: absolute; inset: -5px; width: 38px; height: 38px; opacity: 0; cursor: pointer; }
