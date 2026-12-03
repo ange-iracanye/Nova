@@ -53,6 +53,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
 import TutorAvatar from "../components/TutorAvatar";
+import AvatarIllustration from "../components/AvatarIllustration";
 import "../chat-fixes.css";
 
 /* =========================================================
@@ -432,29 +433,32 @@ function Message({
   continuePrompt,
   retry,
   isLatest,
-  avatarCharacter,
+  avatarPreferences,
   avatarUserKey,
+  question,
+  email,
+  apiUrl,
 }) {
   const isUser = message.role === "user";
 
   return (
     <article
-      className={`flex w-full ${
+      className={`nova-chat-message-row flex w-full ${
         isUser ? "justify-end" : "justify-start"
       }`}
     >
       <div
-        className={`flex w-full max-w-5xl gap-3 md:gap-4 ${
+        className={`nova-chat-message-inner flex w-full max-w-5xl gap-3 md:gap-4 ${
           isUser ? "flex-row-reverse" : ""
         }`}
       >
         <div
-          className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+          className={`mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
             isUser
               ? "border-sky-400/20 bg-sky-500/10 text-sky-300"
               : message.error
               ? "border-red-400/20 bg-red-500/10 text-red-300"
-              : "border-white/10 bg-white/[0.06] text-slate-200"
+              : "border-white/10 bg-transparent text-slate-200"
           }`}
         >
           {isUser ? (
@@ -464,12 +468,12 @@ function Message({
               <User size={17} />
             )
           ) : (
-            <span className="text-lg" aria-hidden="true">{avatarCharacter || "🤖"}</span>
+            <AvatarIllustration preferences={avatarPreferences} size={40} />
           )}
         </div>
 
         <div
-          className={`min-w-0 max-w-[calc(100%-3.5rem)] rounded-2xl border px-4 py-3 md:px-5 md:py-4 ${
+          className={`nova-chat-message-bubble min-w-0 max-w-[calc(100%-3.5rem)] rounded-2xl border px-4 py-3 md:px-5 md:py-4 ${
             isUser
               ? "rounded-tr-md border-sky-400/20 bg-sky-600 text-white"
               : message.error
@@ -684,7 +688,7 @@ function Message({
             )}
 
           {!isUser && message.text && !message.streaming && (
-            <TutorAvatar text={message.text} isLatest={isLatest} streaming={message.streaming} userKey={avatarUserKey} />
+            <TutorAvatar text={message.text} question={question} isLatest={isLatest} streaming={message.streaming} userKey={avatarUserKey} email={email} apiUrl={apiUrl} />
           )}
         </div>
       </div>
@@ -766,13 +770,18 @@ export default function Chat() {
   );
   const [draftSaved, setDraftSaved] = useState(false);
   const currentUser = getUser();
-  const avatarStorageKey = String(currentUser?.id || currentUser?.username || "guest");
+  const avatarStorageKey = String(currentUser?.email || currentUser?.id || currentUser?.username || "guest").toLowerCase();
   const avatarPreferenceStorageKey = `nova_avatar_preferences:${avatarStorageKey}`;
   const [profile, setProfile] = useState(getProfile);
   const [avatarPreferences, setAvatarPreferences] = useState(() => {
     try { return JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}; }
     catch { return {}; }
   });
+
+  useEffect(() => {
+    try { setAvatarPreferences(JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}); }
+    catch { setAvatarPreferences({}); }
+  }, [avatarPreferenceStorageKey]);
 
   const container = useRef(null);
   const end = useRef(null);
@@ -3256,8 +3265,11 @@ const conversation =
                     )}`}
                     message={message}
                     avatarUrl={demo ? "" : profile.avatar}
-                    avatarCharacter={avatarPreferences.character || "🤖"}
+                    avatarPreferences={avatarPreferences}
                     avatarUserKey={avatarStorageKey}
+                    question={index > 0 && visibleMessages[index - 1]?.role === "user" ? visibleMessages[index - 1].text : ""}
+                    email={demo ? "" : currentUser?.email || ""}
+                    apiUrl={API_URL}
                     isLatest={index === visibleMessages.length - 1}
                     index={index}
                     copy={copy}
