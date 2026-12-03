@@ -386,6 +386,16 @@ class ChatRequest(BaseModel):
     attachments: List[Dict[str, Any]] = Field(default_factory=list)
 
 
+class AvatarExplanationRequest(BaseModel):
+    """Request a separate spoken explanation without mutating chat history."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    email: str = Field(..., min_length=3, max_length=320)
+    question: str = Field(default="", max_length=4000)
+    answer: str = Field(..., min_length=1, max_length=12000)
+
+
 class DemoChatRequest(BaseModel):
 
     model_config = ConfigDict(
@@ -1042,6 +1052,55 @@ def status():
 # ============================================================
 # NORMAL CHAT
 # ============================================================
+
+@app.post(
+    "/chat/explain",
+    tags=["Chat"]
+)
+def chat_explain(
+    request: AvatarExplanationRequest,
+    http_request: Request
+):
+    """Create an oral teaching script from an answer already shown in chat.
+
+    This endpoint intentionally does not call NovaCore.process and therefore
+    does not create another conversation message or alter learning history.
+    """
+    resolve_user_email(http_request, request.email)
+
+    try:
+        core = get_nova()
+        tutor = getattr(core, "tutor", None)
+        llm = getattr(tutor, "llm", None)
+        if llm is None or not callable(getattr(llm, "answer", None)):
+            raise HTTPException(
+                status_code=503,
+                detail="Nova's spoken explanation service is unavailable.",
+            )
+
+        from backend.tutor_system.avatar_explainer import generate_avatar_explanation
+
+        with nova_process_lock:
+            explanation = generate_avatar_explanation(
+                llm,
+                request.question,
+                request.answer,
+            )
+
+        return {
+            "success": True,
+            "explanation": explanation,
+            "timestamp": utc_now(),
+        }
+    except HTTPException:
+        raise
+    except Exception as error:
+        print(f"[AVATAR EXPLANATION ERROR] {error}")
+        raise HTTPException(
+            status_code=503,
+            detail="Nova could not prepare the spoken explanation.",
+        ) from error
+
 
 @app.post(
     "/chat",
