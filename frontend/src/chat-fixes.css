@@ -41,21 +41,22 @@ main button.bg-white svg {
 }
 
 
-/* Chat message layers: keep one rounded message surface and remove inherited
-   rectangular wrappers behind it. The message bubble itself keeps its own
-   rounded border and background. */
-.nova-chat-shell main article,
-.nova-chat-shell main article > div {
+/* Keep the message row and its alignment wrapper visually empty.
+   The rounded message bubble is the only painted surface. */
+.nova-chat-shell main article.nova-chat-message-row,
+.nova-chat-shell main article .nova-chat-message-inner {
     background: transparent !important;
-    border-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
-.nova-chat-shell main article > div > div:last-child {
-    box-shadow: none !important;
-    backdrop-filter: none !important;
+.nova-chat-shell main article .nova-chat-message-bubble {
+    background-image: none;
+    box-shadow: none;
 }
 
 .nova-chat-shell main {
@@ -66,19 +67,8 @@ main button.bg-white svg {
     isolation: isolate;
 }
 
-.nova-tutor-avatar button:focus-visible,
-.nova-tutor-avatar select:focus-visible,
-.nova-tutor-avatar input:focus-visible {
-    outline: 2px solid var(--nova-accent, #22d3ee);
-    outline-offset: 3px;
-}
-
 @media (max-width: 640px) {
-    .nova-tutor-avatar > div:first-child {
+    .nova-chat-shell .nova-chat-message-inner {
         gap: .55rem;
-    }
-
-    .nova-tutor-avatar button {
-        min-height: 38px;
     }
 }
