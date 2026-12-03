@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Mic2, Pause, Play, Settings2, Volume2, X } from "lucide-react";
 
 const STORAGE_KEY = "nova_avatar_preferences";
@@ -77,7 +77,7 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
     if (!preferences.autoSpeak || !isLatest || streaming || !narration || !supported) return undefined;
     const timer = window.setTimeout(() => speak(), 250);
     return () => window.clearTimeout(timer);
-  }, [preferences.autoSpeak, isLatest, streaming, narration, supported]);
+  }, [preferences.autoSpeak, isLatest, streaming, narration, supported, speak]);
 
   useEffect(() => () => {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -89,7 +89,7 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
     savePreferences(next);
   }
 
-  function speak() {
+  const speak = useCallback(() => {
     if (!supported || !narration) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(narration);
@@ -100,7 +100,7 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
     window.speechSynthesis.speak(utterance);
-  }
+  }, [supported, narration, voices, preferences.voice, preferences.rate]);
 
   function stop() {
     if (supported) window.speechSynthesis.cancel();
