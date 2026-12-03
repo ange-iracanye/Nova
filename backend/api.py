@@ -1067,15 +1067,18 @@ def chat_explain(
     This endpoint intentionally does not call NovaCore.process and therefore
     does not create another conversation message or alter learning history.
     """
-    if request.email:
-        resolve_user_email(http_request, request.email)
-        core = get_nova()
-    elif request.session_id:
-        core = get_demo_instance(request.session_id)
-    else:
-        raise HTTPException(status_code=401, detail="An authenticated account or active demo session is required.")
-
     try:
+        if request.email:
+            resolve_user_email(http_request, request.email)
+            core = get_nova()
+        elif request.session_id:
+            core = get_demo_instance(request.session_id)
+        else:
+            raise HTTPException(
+                status_code=401,
+                detail="An authenticated account or active demo session is required.",
+            )
+
         tutor = getattr(core, "tutor", None)
         llm = getattr(tutor, "llm", None)
         if llm is None or not callable(getattr(llm, "answer", None)):
