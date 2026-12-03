@@ -134,12 +134,10 @@ export default function TutorAvatar({
   const narration = useMemo(() => cleanForSpeech(explanation || text), [explanation, text]);
 
   const update = useCallback((patch) => {
-    setPreferences((current) => {
-      const next = { ...current, ...patch };
-      savePreferences(next, storageKey);
-      return next;
-    });
-  }, [storageKey]);
+    const next = { ...preferences, ...patch };
+    setPreferences(next);
+    savePreferences(next, storageKey);
+  }, [preferences, storageKey]);
 
   const stop = useCallback(() => {
     speechQueue.current = [];
