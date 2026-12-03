@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Mic2, Pause, Play, Settings2, Volume2, X } from "lucide-react";
 
-const STORAGE_KEY = "nova_avatar_preferences";
+const STORAGE_PREFIX = "nova_avatar_preferences:";
 const DEFAULTS = {
   character: "🤖",
   accent: "#22d3ee",
@@ -14,19 +14,19 @@ const DEFAULTS = {
 const CHARACTERS = ["🤖", "🧑‍🏫", "🦊", "🐼", "🦉", "👩‍🚀", "🧑‍💻", "🐱"];
 const COLORS = ["#22d3ee", "#8b5cf6", "#60a5fa", "#34d399", "#fb7185", "#f59e0b"];
 
-function readPreferences() {
+function readPreferences(storageKey) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
     return { ...DEFAULTS, ...(saved && typeof saved === "object" ? saved : {}) };
   } catch {
     return DEFAULTS;
   }
 }
 
-function savePreferences(next) {
+function savePreferences(next, storageKey) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent("nova-avatar-preferences-changed", { detail: next }));
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent("nova-avatar-preferences-changed", { detail: { key: storageKey, preferences: next } }));
   } catch (error) {
     console.warn("[Nova] Could not save avatar preferences:", error);
   }
@@ -54,7 +54,7 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
   const narration = useMemo(() => spokenText(text), [text]);
 
   useEffect(() => {
-    const sync = (event) => setPreferences(event.detail || readPreferences());
+    const sync = (event) => {\n      if (event.detail?.key && event.detail.key !== storageKey) return;\n      setPreferences(event.detail?.preferences || readPreferences(storageKey));\n    };
     window.addEventListener("nova-avatar-preferences-changed", sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -86,7 +86,7 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
   function update(patch) {
     const next = { ...preferences, ...patch };
     setPreferences(next);
-    savePreferences(next);
+    savePreferences(next, storageKey);
   }
 
   const speak = useCallback(() => {
