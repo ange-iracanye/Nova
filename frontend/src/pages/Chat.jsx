@@ -433,6 +433,7 @@ function Message({
   retry,
   isLatest,
   avatarCharacter,
+  avatarUserKey,
 }) {
   const isUser = message.role === "user";
 
@@ -683,7 +684,7 @@ function Message({
             )}
 
           {!isUser && message.text && !message.streaming && (
-            <TutorAvatar text={message.text} isLatest={isLatest} streaming={message.streaming} />
+            <TutorAvatar text={message.text} isLatest={isLatest} streaming={message.streaming} userKey={avatarUserKey} />
           )}
         </div>
       </div>
@@ -764,9 +765,12 @@ export default function Chat() {
       : navigator.onLine
   );
   const [draftSaved, setDraftSaved] = useState(false);
+  const currentUser = getUser();
+  const avatarStorageKey = String(currentUser?.id || currentUser?.username || "guest");
+  const avatarPreferenceStorageKey = `nova_avatar_preferences:${avatarStorageKey}`;
   const [profile, setProfile] = useState(getProfile);
   const [avatarPreferences, setAvatarPreferences] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("nova_avatar_preferences") || "{}") || {}; }
+    try { return JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}; }
     catch { return {}; }
   });
 
@@ -781,12 +785,12 @@ export default function Chat() {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const currentUser = getUser();
 
   useEffect(() => {
     const syncProfile = () => setProfile(getProfile());
     const syncAvatar = (event) => {
-      try { setAvatarPreferences(event.detail || JSON.parse(localStorage.getItem("nova_avatar_preferences") || "{}") || {}); }
+      if (event.detail?.key && event.detail.key !== avatarPreferenceStorageKey) return;
+      try { setAvatarPreferences(event.detail?.preferences || JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}); }
       catch { setAvatarPreferences({}); }
     };
     window.addEventListener("nova-avatar-preferences-changed", syncAvatar);
@@ -3253,6 +3257,7 @@ const conversation =
                     message={message}
                     avatarUrl={demo ? "" : profile.avatar}
                     avatarCharacter={avatarPreferences.character || "🤖"}
+                    avatarUserKey={avatarStorageKey}
                     isLatest={index === visibleMessages.length - 1}
                     index={index}
                     copy={copy}
