@@ -391,7 +391,8 @@ class AvatarExplanationRequest(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    email: str = Field(..., min_length=3, max_length=320)
+    email: Optional[str] = Field(default=None, min_length=3, max_length=320)
+    session_id: Optional[str] = Field(default=None, max_length=200)
     question: str = Field(default="", max_length=4000)
     answer: str = Field(..., min_length=1, max_length=12000)
 
@@ -1066,10 +1067,15 @@ def chat_explain(
     This endpoint intentionally does not call NovaCore.process and therefore
     does not create another conversation message or alter learning history.
     """
-    resolve_user_email(http_request, request.email)
+    if request.email:
+        resolve_user_email(http_request, request.email)
+        core = get_nova()
+    elif request.session_id:
+        core = get_demo_instance(request.session_id)
+    else:
+        raise HTTPException(status_code=401, detail="An authenticated account or active demo session is required.")
 
     try:
-        core = get_nova()
         tutor = getattr(core, "tutor", None)
         llm = getattr(tutor, "llm", None)
         if llm is None or not callable(getattr(llm, "answer", None)):
