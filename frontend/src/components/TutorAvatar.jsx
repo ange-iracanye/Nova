@@ -37,10 +37,10 @@ function spokenText(value) {
   return String(value || "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/(\`\`\`)[\s\S]*?\1/g, " Un passage de code est affiché dans le chat. ")
+    .replace(/(```)[\s\S]*?\1/g, " Un passage de code est affiché dans le chat. ")
     .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
     .replace(/\$([^$]+)\$/g, "$1")
-    .replace(/[#>*_\`~]/g, " ")
+    .replace(/[#>*_`~]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
