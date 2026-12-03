@@ -134,7 +134,6 @@ export default function TutorAvatar({
   const [explanationLoading, setExplanationLoading] = useState(false);
   const [explanationSource, setExplanationSource] = useState("generated");
   const speechQueue = useRef([]);
-  const activeUtterance = useRef(null);
   const requestKey = useMemo(() => `${userKey}|${question}|${text}`, [userKey, question, text]);
   const narration = useMemo(() => cleanForSpeech(explanation || text), [explanation, text]);
 
@@ -146,7 +145,6 @@ export default function TutorAvatar({
 
   const stop = useCallback(() => {
     speechQueue.current = [];
-    activeUtterance.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -157,7 +155,6 @@ export default function TutorAvatar({
     const nextText = speechQueue.current.shift();
     if (!nextText || !supported) {
       setSpeaking(false);
-      activeUtterance.current = null;
       return;
     }
     const utterance = new SpeechSynthesisUtterance(nextText);
@@ -180,7 +177,6 @@ export default function TutorAvatar({
       }
       setSpeaking(false);
     };
-    activeUtterance.current = utterance;
     window.speechSynthesis.speak(utterance);
   }, [supported, narration, voices, preferences.voice, preferences.rate]);
 
