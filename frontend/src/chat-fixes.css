@@ -39,3 +39,36 @@ main button.bg-white svg {
     color: #2563eb !important;
     stroke: currentColor !important;
 }
+
+
+/* Keep the message row and its alignment wrapper visually empty.
+   The rounded message bubble is the only painted surface. */
+.nova-chat-shell main article.nova-chat-message-row,
+.nova-chat-shell main article .nova-chat-message-inner {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.nova-chat-shell main article .nova-chat-message-bubble {
+    background-image: none;
+    box-shadow: none;
+}
+
+.nova-chat-shell main {
+    background: transparent !important;
+}
+
+.nova-tutor-avatar {
+    isolation: isolate;
+}
+
+@media (max-width: 640px) {
+    .nova-chat-shell .nova-chat-message-inner {
+        gap: .55rem;
+    }
+}
