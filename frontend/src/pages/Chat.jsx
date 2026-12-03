@@ -796,7 +796,11 @@ export default function Chat() {
 
 
   useEffect(() => {
-    const syncProfile = () => setProfile(getProfile());
+    const syncProfile = () => {
+      setProfile(getProfile());
+      try { setAvatarPreferences(JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}); }
+      catch { setAvatarPreferences({}); }
+    };
     const syncAvatar = (event) => {
       if (event.detail?.key && event.detail.key !== avatarPreferenceStorageKey) return;
       try { setAvatarPreferences(event.detail?.preferences || JSON.parse(localStorage.getItem(avatarPreferenceStorageKey) || "{}") || {}); }
