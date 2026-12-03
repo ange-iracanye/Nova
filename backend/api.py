@@ -1058,6 +1058,10 @@ def status():
     "/chat/explain",
     tags=["Chat"]
 )
+@app.post(
+    "/demo/chat/explain",
+    tags=["Chat"]
+)
 def chat_explain(
     request: AvatarExplanationRequest,
     http_request: Request
