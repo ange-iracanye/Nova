@@ -272,10 +272,11 @@ export default function TutorAvatar({
   }, [requestKey, isLatest, streaming, email, demoSessionId, apiUrl, text, question]);
 
   useEffect(() => {
-    if (!preferences.autoSpeak || !isLatest || streaming || explanationLoading || !narration || !supported) return undefined;
+    const explanationReady = email || demoSessionId ? Boolean(explanation) : Boolean(text);
+    if (!preferences.autoSpeak || !isLatest || streaming || explanationLoading || !explanationReady || !narration || !supported) return undefined;
     const timer = window.setTimeout(() => speak(), 350);
     return () => window.clearTimeout(timer);
-  }, [preferences.autoSpeak, isLatest, streaming, explanationLoading, narration, supported, speak]);
+  }, [preferences.autoSpeak, isLatest, streaming, explanationLoading, explanation, email, demoSessionId, text, narration, supported, speak]);
 
   useEffect(() => () => {
     speechQueue.current = [];
