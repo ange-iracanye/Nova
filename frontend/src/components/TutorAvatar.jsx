@@ -105,6 +105,10 @@ function Palette({ label, values, selected, onSelect }) {
             aria-pressed={selected === color}
           />
         ))}
+        <label className="nova-avatar-custom-color" title={`Choisir une couleur personnalisée pour ${label.toLowerCase()}`}>
+          <span>+</span>
+          <input type="color" value={selected} onChange={(event) => onSelect(event.target.value)} aria-label={`Couleur personnalisée : ${label.toLowerCase()}`} />
+        </label>
       </div>
     </fieldset>
   );
