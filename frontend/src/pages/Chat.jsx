@@ -52,6 +52,8 @@ import "katex/dist/katex.min.css";
 import { useLocation, useNavigate } from "react-router-dom";
 import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
+import TutorAvatar from "../components/TutorAvatar";
+import "../chat-fixes.css";
 
 /* =========================================================
    NOVA CHAT
@@ -429,6 +431,8 @@ function Message({
   regenerate,
   continuePrompt,
   retry,
+  isLatest,
+  avatarCharacter,
 }) {
   const isUser = message.role === "user";
 
@@ -459,7 +463,7 @@ function Message({
               <User size={17} />
             )
           ) : (
-            <Sparkles size={17} />
+            <span className="text-lg" aria-hidden="true">{avatarCharacter || "🤖"}</span>
           )}
         </div>
 
@@ -677,6 +681,10 @@ function Message({
                 )}
               </div>
             )}
+
+          {!isUser && message.text && !message.streaming && (
+            <TutorAvatar text={message.text} isLatest={isLatest} streaming={message.streaming} />
+          )}
         </div>
       </div>
     </article>
@@ -757,6 +765,10 @@ export default function Chat() {
   );
   const [draftSaved, setDraftSaved] = useState(false);
   const [profile, setProfile] = useState(getProfile);
+  const [avatarPreferences, setAvatarPreferences] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("nova_avatar_preferences") || "{}") || {}; }
+    catch { return {}; }
+  });
 
   const container = useRef(null);
   const end = useRef(null);
@@ -773,6 +785,11 @@ export default function Chat() {
 
   useEffect(() => {
     const syncProfile = () => setProfile(getProfile());
+    const syncAvatar = (event) => {
+      try { setAvatarPreferences(event.detail || JSON.parse(localStorage.getItem("nova_avatar_preferences") || "{}") || {}); }
+      catch { setAvatarPreferences({}); }
+    };
+    window.addEventListener("nova-avatar-preferences-changed", syncAvatar);
     window.addEventListener("storage", syncProfile);
     window.addEventListener("nova-profile-changed", syncProfile);
     window.addEventListener("nova-auth-changed", syncProfile);
@@ -781,6 +798,7 @@ export default function Chat() {
       window.removeEventListener("storage", syncProfile);
       window.removeEventListener("nova-profile-changed", syncProfile);
       window.removeEventListener("nova-auth-changed", syncProfile);
+      window.removeEventListener("nova-avatar-preferences-changed", syncAvatar);
     };
   }, []);
 
@@ -3234,6 +3252,8 @@ const conversation =
                     )}`}
                     message={message}
                     avatarUrl={demo ? "" : profile.avatar}
+                    avatarCharacter={avatarPreferences.character || "🤖"}
+                    isLatest={index === visibleMessages.length - 1}
                     index={index}
                     copy={copy}
                     regenerate={
