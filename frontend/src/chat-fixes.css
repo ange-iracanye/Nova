@@ -39,3 +39,46 @@ main button.bg-white svg {
     color: #2563eb !important;
     stroke: currentColor !important;
 }
+
+
+/* Chat message layers: keep one rounded message surface and remove inherited
+   rectangular wrappers behind it. The message bubble itself keeps its own
+   rounded border and background. */
+.nova-chat-shell main article,
+.nova-chat-shell main article > div {
+    background: transparent !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.nova-chat-shell main article > div > div:last-child {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.nova-chat-shell main {
+    background: transparent !important;
+}
+
+.nova-tutor-avatar {
+    isolation: isolate;
+}
+
+.nova-tutor-avatar button:focus-visible,
+.nova-tutor-avatar select:focus-visible,
+.nova-tutor-avatar input:focus-visible {
+    outline: 2px solid var(--nova-accent, #22d3ee);
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .nova-tutor-avatar > div:first-child {
+        gap: .55rem;
+    }
+
+    .nova-tutor-avatar button {
+        min-height: 38px;
+    }
+}
