@@ -117,6 +117,7 @@ export default function TutorAvatar({
   streaming = false,
   userKey = "guest",
   email = "",
+  demoSessionId = "",
   apiUrl = "",
 }) {
   const storageKey = STORAGE_PREFIX + (userKey || "guest");
@@ -220,7 +221,7 @@ export default function TutorAvatar({
   }, []);
 
   useEffect(() => {
-    if (!isLatest || streaming || !text || !email || !apiUrl) {
+    if (!isLatest || streaming || !text || (!email && !demoSessionId) || !apiUrl) {
       setExplanation("");
       setExplanationSource("answer");
       return undefined;
@@ -230,11 +231,15 @@ export default function TutorAvatar({
     setExplanationLoading(true);
     setExplanation("");
     setExplanationSource("generated");
-    fetch(`${apiUrl}/chat/explain`, {
+    const endpoint = email ? "/chat/explain" : "/demo/chat/explain";
+    const requestBody = email
+      ? { email, question: question || "", answer: text }
+      : { session_id: demoSessionId, question: question || "", answer: text };
+    fetch(`${apiUrl}${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       credentials: "include",
-      body: JSON.stringify({ email, question: question || "", answer: text }),
+      body: JSON.stringify(requestBody),
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -260,7 +265,7 @@ export default function TutorAvatar({
       active = false;
       controller.abort();
     };
-  }, [requestKey, isLatest, streaming, email, apiUrl, text, question]);
+  }, [requestKey, isLatest, streaming, email, demoSessionId, apiUrl, text, question]);
 
   useEffect(() => {
     if (!preferences.autoSpeak || !isLatest || streaming || explanationLoading || !narration || !supported) return undefined;
