@@ -167,11 +167,9 @@ export default function TutorAvatar({
     utterance.rate = Number(preferences.rate) || 1;
     utterance.onstart = () => setSpeaking(true);
     utterance.onend = () => {
-      activeUtterance.current = null;
       speakNext();
     };
     utterance.onerror = (event) => {
-      activeUtterance.current = null;
       if (event.error !== "canceled" && event.error !== "interrupted") {
         speechQueue.current = [];
       }
