@@ -804,7 +804,7 @@ export default function Chat() {
       window.removeEventListener("nova-auth-changed", syncProfile);
       window.removeEventListener("nova-avatar-preferences-changed", syncAvatar);
     };
-  }, []);
+  }, [avatarPreferenceStorageKey]);
 
   const userLabel =
     currentUser?.name ||
