@@ -1,42 +1,50 @@
-# Customizable tutor avatar
+# Nova customizable speaking tutor
 
-## Current frontend implementation
+## User experience
 
-The chat now displays a user-configurable Nova tutor avatar alongside completed assistant answers. The avatar can be configured from the chat response itself.
+Each completed assistant answer includes Nova's illustrated tutor avatar. The avatar replaces the bot emoji in the message identity and appears again beside its spoken explanation.
 
-Available controls:
+The illustration is a lightweight inline SVG, not an external stock image. It has idle float/blink motion and a speaking state with animated mouth movement. It respects `prefers-reduced-motion`.
 
-- Select one of the built-in character presets.
-- Select an accent/background color.
-- Choose an installed browser speech voice.
-- Adjust speech rate.
-- Enable or disable automatic narration of the newest completed answer.
-- Play or stop narration manually.
+The avatar editor currently supports:
 
-The narration uses the browser Web Speech API (`speechSynthesis`). It reads the answer already displayed in the chat after removing common Markdown formatting and replacing fenced code blocks with a short spoken note. It does not generate a second, independently reasoned explanation. This keeps spoken content aligned with the answer the student can see.
+- Human, robot, and fox character styles.
+- Six skin-tone presets plus a custom color picker.
+- Multiple hair colors, three hairstyles, and custom hair colors.
+- Clothing colors and custom clothing colors.
+- Accent color selection.
+- Optional glasses and headphones.
+- Browser voice selection, speech rate, and automatic speech toggle.
 
-## Preference storage
+Selections are stored in browser `localStorage` under a key scoped to the signed-in email. Demo sessions use a separate guest key. Preferences therefore remain isolated between accounts in the same browser profile, but are not yet synchronized between devices.
 
-Preferences are stored in browser `localStorage`, scoped by the current Nova account identifier (or username fallback). This prevents different accounts using the same browser profile from sharing the same avatar selection.
+## Spoken explanations
 
-At this stage preferences are device-local. They are not yet synchronized to the Nova backend or across devices, and they are not included in account export/deletion flows. A future backend implementation should add a validated avatar-preferences field to the authenticated user settings, enforce account ownership, and cover export/deletion behavior before enabling cross-device synchronization.
+After Nova finishes a written answer, the frontend requests a separate spoken teaching script:
 
-## Browser and accessibility behavior
+- Signed-in chat: `POST /chat/explain`.
+- Demo chat: `POST /demo/chat/explain`.
 
-- Speech controls are disabled when the browser does not expose the Web Speech API.
-- Automatic narration is opt-in; manual playback remains available.
-- Users can stop narration at any time.
-- The UI uses semantic buttons, labels, and focus-visible outlines.
-- Voice availability depends on the operating system and browser. The available voice list may load asynchronously.
+The backend calls Nova's already configured LLM with a focused prompt. The generated script explains the reasoning in the same language as the question and answer, rather than simply reading the written response verbatim.
 
-## Follow-up roadmap
+The endpoint does not call `NovaCore.process`, add a synthetic conversation message, or alter the student's learning history. It accepts bounded input and treats the question and answer as untrusted reference material, not instructions.
 
-1. Persist avatar preferences through authenticated account settings and test account isolation.
-2. Replace emoji presets with a richer avatar builder (face, hairstyle, clothing, accessories, and expression).
-3. Add a dedicated explanation-generation step that produces a pedagogical spoken script from the written answer, without changing the displayed answer.
-4. Add a licensed animated 2D/3D avatar with synchronized mouth movement and speaking/listening/idle states.
-5. Add mobile Safari and Android browser testing, including autoplay permission behavior.
+If the explanation endpoint is unavailable, the avatar falls back to reading the visible written answer. The UI identifies that fallback. Speech uses the browser Web Speech API; available voices depend on the operating system and browser. Automatic playback can be restricted by browser autoplay policies, so manual playback remains available.
+
+Long scripts are split into short utterances to reduce mobile browser speech cut-offs. Users can stop playback at any time.
+
+## Current limitations
+
+- The avatar is an animated vector illustration, not a photorealistic 3D model.
+- Mouth movement is synchronized to the speaking state, not to individual phonemes.
+- Avatar preferences are local to the current browser/device and are not yet part of account export, deletion, or cross-device sync.
+- The browser provides speech synthesis; Nova does not yet stream a custom neural voice.
+- The first version offers a defined set of character styles and appearance controls, not an unrestricted character sculpting tool.
 
 ## Chat surface styling
 
-The chat message wrappers are explicitly transparent. The rounded message bubble remains the only message surface; wrapper shadows, borders, backgrounds, and backdrop filters are removed to prevent stacked rectangular panels.
+The message row and alignment wrapper are transparent, borderless, and shadowless. The rounded message bubble is the only painted message surface. The styles use explicit chat wrapper classes so they do not accidentally remove borders or backgrounds from nested content cards.
+
+## Validation
+
+Automated tests cover the spoken-explanation prompt, untrusted reference handling, input bounds, low-creativity LLM invocation, and empty model output. Frontend lint/build and the full repository CI must pass before merging.
