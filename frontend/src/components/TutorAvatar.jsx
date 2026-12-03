@@ -1,24 +1,37 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Mic2, Pause, Play, Settings2, Volume2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Mic2, Pause, Play, Settings2, Volume2, X, Glasses, Sparkles } from "lucide-react";
+import AvatarIllustration from "./AvatarIllustration";
+import "./tutor-avatar.css";
 
 const STORAGE_PREFIX = "nova_avatar_preferences:";
 const DEFAULTS = {
-  character: "🤖",
-  accent: "#22d3ee",
-  background: "#102333",
+  style: "human",
+  skin: "#D99A75",
+  hair: "#26354D",
+  hairStyle: "short",
+  outfit: "#3978C8",
+  accent: "#38BDF8",
+  background: "#14243B",
+  glasses: false,
+  accessory: "none",
   voice: "",
   rate: 1,
-  autoSpeak: false,
+  autoSpeak: true,
 };
-const CHARACTERS = ["🤖", "🧑‍🏫", "🦊", "🐼", "🦉", "👩‍🚀", "🧑‍💻", "🐱"];
-const COLORS = ["#22d3ee", "#8b5cf6", "#60a5fa", "#34d399", "#fb7185", "#f59e0b"];
+
+const PALETTES = {
+  skin: ["#F5D0B5", "#E9B995", "#D99A75", "#B87555", "#89543F", "#59392F"],
+  hair: ["#172033", "#26354D", "#5C3B2E", "#A66B3F", "#D6B77A", "#C6CBD4", "#8B5CF6"],
+  outfit: ["#3978C8", "#6655C8", "#168A80", "#B65E78", "#C17A35", "#334155"],
+  accent: ["#38BDF8", "#A78BFA", "#34D399", "#FB7185", "#FBBF24", "#F8FAFC"],
+};
 
 function readPreferences(storageKey) {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
     return { ...DEFAULTS, ...(saved && typeof saved === "object" ? saved : {}) };
   } catch {
-    return DEFAULTS;
+    return { ...DEFAULTS };
   }
 }
 
@@ -33,11 +46,11 @@ function savePreferences(next, storageKey) {
   }
 }
 
-function spokenText(value) {
+function cleanForSpeech(value) {
   return String(value || "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/(```)[\s\S]*?\1/g, " Un passage de code est affiché dans le chat. ")
+    .replace(/(```)[\s\S]*?\1/g, "Un passage de code est affiché dans le chat.")
     .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
     .replace(/\$([^$]+)\$/g, "$1")
     .replace(/[#>*_`~]/g, " ")
@@ -45,38 +58,154 @@ function spokenText(value) {
     .trim();
 }
 
-export default function TutorAvatar({ text = "", isLatest = false, streaming = false, userKey = "guest" }) {
+function splitSpeech(text, limit = 210) {
+  const sentences = String(text || "").match(/[^.!?]+[.!?]?/g) || [text];
+  const chunks = [];
+  let current = "";
+  for (const sentence of sentences) {
+    const words = sentence.trim().split(/\s+/);
+    for (const word of words) {
+      if (!word) continue;
+      if ((current + " " + word).trim().length > limit && current) {
+        chunks.push(current.trim());
+        current = word;
+      } else {
+        current = (current + " " + word).trim();
+      }
+    }
+    if (/[.!?]$/.test(sentence.trim()) && current) {
+      chunks.push(current.trim());
+      current = "";
+    }
+  }
+  if (current) chunks.push(current.trim());
+  return chunks.filter(Boolean);
+}
+
+function languageFor(text) {
+  const sample = String(text || "").toLowerCase();
+  if (/[¿¡ñáéíóú]/.test(sample) || /\b(el|la|los|las|que|para|porque|entonces|también)\b/.test(sample)) return "es";
+  if (/\b(the|and|what|which|because|therefore|you|your|this)\b/.test(sample)) return "en";
+  return "fr";
+}
+
+function Palette({ label, values, selected, onSelect }) {
+  return (
+    <fieldset className="nova-avatar-fieldset">
+      <legend>{label}</legend>
+      <div className="nova-avatar-swatches">
+        {values.map((color) => (
+          <button
+            key={color}
+            type="button"
+            className={`nova-avatar-swatch ${selected === color ? "is-selected" : ""}`}
+            style={{ "--swatch": color }}
+            onClick={() => onSelect(color)}
+            aria-label={`Choisir ${label.toLowerCase()} ${color}`}
+            aria-pressed={selected === color}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export default function TutorAvatar({
+  text = "",
+  question = "",
+  isLatest = false,
+  streaming = false,
+  userKey = "guest",
+  email = "",
+  apiUrl = "",
+}) {
   const storageKey = STORAGE_PREFIX + (userKey || "guest");
   const [preferences, setPreferences] = useState(() => readPreferences(storageKey));
   const [customizing, setCustomizing] = useState(false);
   const [voices, setVoices] = useState([]);
   const [speaking, setSpeaking] = useState(false);
   const [supported, setSupported] = useState(false);
-  const narration = useMemo(() => spokenText(text), [text]);
+  const [explanation, setExplanation] = useState("");
+  const [explanationLoading, setExplanationLoading] = useState(false);
+  const [explanationSource, setExplanationSource] = useState("generated");
+  const speechQueue = useRef([]);
+  const activeUtterance = useRef(null);
+  const requestKey = useMemo(() => `${userKey}|${question}|${text}`, [userKey, question, text]);
+  const narration = useMemo(() => cleanForSpeech(explanation || text), [explanation, text]);
+
+  const update = useCallback((patch) => {
+    setPreferences((current) => {
+      const next = { ...current, ...patch };
+      savePreferences(next, storageKey);
+      return next;
+    });
+  }, [storageKey]);
+
+  const stop = useCallback(() => {
+    speechQueue.current = [];
+    activeUtterance.current = null;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, []);
+
+  const speakNext = useCallback(() => {
+    const nextText = speechQueue.current.shift();
+    if (!nextText || !supported) {
+      setSpeaking(false);
+      activeUtterance.current = null;
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(nextText);
+    const lang = languageFor(narration);
+    const preferred = voices.find((voice) => voice.name === preferences.voice);
+    const languageVoice = voices.find((voice) => voice.lang?.toLowerCase().startsWith(lang));
+    if (preferred) utterance.voice = preferred;
+    else if (languageVoice) utterance.voice = languageVoice;
+    utterance.lang = preferred?.lang || languageVoice?.lang || (lang === "es" ? "es-ES" : lang === "en" ? "en-US" : "fr-FR");
+    utterance.rate = Number(preferences.rate) || 1;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => {
+      activeUtterance.current = null;
+      speakNext();
+    };
+    utterance.onerror = (event) => {
+      activeUtterance.current = null;
+      if (event.error !== "canceled" && event.error !== "interrupted") {
+        speechQueue.current = [];
+      }
+      setSpeaking(false);
+    };
+    activeUtterance.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  }, [supported, narration, voices, preferences.voice, preferences.rate]);
 
   const speak = useCallback(() => {
     if (!supported || !narration) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(narration);
-    const selected = voices.find((voice) => voice.name === preferences.voice);
-    if (selected) utterance.voice = selected;
-    utterance.rate = Number(preferences.rate) || 1;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(utterance);
-  }, [supported, narration, voices, preferences.voice, preferences.rate]);
+    speechQueue.current = splitSpeech(narration);
+    setSpeaking(true);
+    speakNext();
+  }, [supported, narration, speakNext]);
+
+  useEffect(() => {
+    setPreferences(readPreferences(storageKey));
+  }, [storageKey]);
 
   useEffect(() => {
     const sync = (event) => {
       if (event.detail?.key && event.detail.key !== storageKey) return;
       setPreferences(event.detail?.preferences || readPreferences(storageKey));
     };
+    const syncStorage = (event) => {
+      if (!event.key || event.key === storageKey) setPreferences(readPreferences(storageKey));
+    };
     window.addEventListener("nova-avatar-preferences-changed", sync);
-    window.addEventListener("storage", sync);
+    window.addEventListener("storage", syncStorage);
     return () => {
       window.removeEventListener("nova-avatar-preferences-changed", sync);
-      window.removeEventListener("storage", sync);
+      window.removeEventListener("storage", syncStorage);
     };
   }, [storageKey]);
 
@@ -93,156 +222,176 @@ export default function TutorAvatar({ text = "", isLatest = false, streaming = f
   }, []);
 
   useEffect(() => {
-    if (!preferences.autoSpeak || !isLatest || streaming || !narration || !supported) return undefined;
-    const timer = window.setTimeout(speak, 250);
+    if (!isLatest || streaming || !text || !email || !apiUrl) {
+      setExplanation("");
+      setExplanationSource("answer");
+      return undefined;
+    }
+    const controller = new AbortController();
+    let active = true;
+    setExplanationLoading(true);
+    setExplanation("");
+    setExplanationSource("generated");
+    fetch(`${apiUrl}/chat/explain`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, question: question || "", answer: text }),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Explanation unavailable: HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        const script = String(data?.explanation || "").trim();
+        if (!script) throw new Error("Nova returned an empty spoken explanation.");
+        setExplanation(script);
+        setExplanationSource("generated");
+      })
+      .catch((error) => {
+        if (!active || error.name === "AbortError") return;
+        setExplanation(text);
+        setExplanationSource("answer");
+      })
+      .finally(() => {
+        if (active) setExplanationLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [requestKey, isLatest, streaming, email, apiUrl, text, question]);
+
+  useEffect(() => {
+    if (!preferences.autoSpeak || !isLatest || streaming || explanationLoading || !narration || !supported) return undefined;
+    const timer = window.setTimeout(() => speak(), 350);
     return () => window.clearTimeout(timer);
-  }, [preferences.autoSpeak, isLatest, streaming, narration, supported, speak]);
+  }, [preferences.autoSpeak, isLatest, streaming, explanationLoading, narration, supported, speak]);
 
   useEffect(() => () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    speechQueue.current = [];
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   }, []);
 
-  function update(patch) {
-    const next = { ...preferences, ...patch };
-    setPreferences(next);
-    savePreferences(next, storageKey);
-  }
-
-  function stop() {
-    if (supported) window.speechSynthesis.cancel();
-    setSpeaking(false);
-  }
-
   return (
-    <div className="nova-tutor-avatar mt-4 border-t border-white/[.06] pt-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xl shadow-lg"
-          style={{
-            background: preferences.background,
-            borderColor: preferences.accent,
-            boxShadow: "0 0 22px " + preferences.accent + "22",
-          }}
-          role="img"
-          aria-label="Avatar de Nova"
-        >
-          {preferences.character}
+    <section className="nova-tutor-avatar" aria-label="Avatar et explication orale de Nova">
+      <div className="nova-tutor-avatar__main">
+        <div className={`nova-tutor-avatar__portrait ${speaking ? "is-speaking" : ""}`}>
+          <AvatarIllustration preferences={preferences} speaking={speaking} size={88} />
+          <span className={`nova-tutor-avatar__presence ${speaking ? "is-speaking" : ""}`} />
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold text-slate-200">Nova · explication orale</div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            {speaking ? "Nova est en train d'expliquer…" : "Écoute l'explication de cette réponse"}
-          </div>
+        <div className="nova-tutor-avatar__content">
+          <div className="nova-tutor-avatar__eyebrow"><Sparkles size={12} /> NOVA TUTOR</div>
+          <div className="nova-tutor-avatar__title">Je t'explique la réponse</div>
+          <p className="nova-tutor-avatar__status" aria-live="polite">
+            {explanationLoading ? "Je prépare une explication claire…" : speaking ? "Nova est en train de parler" : supported ? "Ton tuteur est prêt à expliquer" : "La lecture vocale n'est pas disponible ici"}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={speaking ? stop : speak}
-          disabled={!supported || !narration || streaming}
-          className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
-          style={{
-            borderColor: preferences.accent + "55",
-            color: preferences.accent,
-            background: preferences.accent + "12",
-          }}
-        >
-          {speaking ? <Pause size={14} /> : <Play size={14} />}
-          {speaking ? "Arrêter" : "Écouter"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCustomizing((value) => !value)}
-          className="rounded-xl border border-white/10 p-2 text-slate-400 transition hover:bg-white/[.05] hover:text-white"
-          aria-label="Personnaliser l'avatar"
-          aria-expanded={customizing}
-        >
-          {customizing ? <X size={15} /> : <Settings2 size={15} />}
-        </button>
+        <div className="nova-tutor-avatar__actions">
+          <button
+            type="button"
+            className="nova-tutor-avatar__listen"
+            onClick={speaking ? stop : speak}
+            disabled={!supported || !narration || explanationLoading || streaming}
+          >
+            {speaking ? <Pause size={15} /> : <Play size={15} />}
+            {speaking ? "Arrêter" : "Écouter"}
+          </button>
+          <button
+            type="button"
+            className="nova-tutor-avatar__customize"
+            onClick={() => setCustomizing((value) => !value)}
+            aria-label="Personnaliser mon avatar Nova"
+            aria-expanded={customizing}
+          >
+            {customizing ? <X size={16} /> : <Settings2 size={16} />}
+          </button>
+        </div>
       </div>
 
-      {!supported && (
-        <p className="mt-2 text-[11px] text-amber-300">
-          La synthèse vocale n'est pas prise en charge par ce navigateur.
+      {explanation && isLatest && (
+        <p className="nova-tutor-avatar__script">
+          {explanation}
+          {explanationSource === "answer" && <span className="nova-tutor-avatar__fallback"> Lecture de la réponse affichée.</span>}
         </p>
       )}
 
       {customizing && (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-[#0b1220] p-4">
-          <div className="mb-3 text-xs font-semibold text-slate-200">Personnaliser ton avatar Nova</div>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {CHARACTERS.map((character) => (
-              <button
-                key={character}
-                type="button"
-                onClick={() => update({ character })}
-                aria-label={"Choisir l'avatar " + character}
-                aria-pressed={preferences.character === character}
-                className={"flex h-10 w-10 items-center justify-center rounded-xl border text-xl transition " +
-                  (preferences.character === character
-                    ? "border-cyan-300/70 bg-cyan-300/10"
-                    : "border-white/10 bg-white/[.03] hover:bg-white/[.07]")}
-              >
-                {character}
-              </button>
-            ))}
+        <div className="nova-avatar-editor">
+          <div className="nova-avatar-editor__header">
+            <div>
+              <strong>Crée ton avatar</strong>
+              <p>Personnalise l'apparence de ton tuteur Nova.</p>
+            </div>
+            <button type="button" onClick={() => setCustomizing(false)} aria-label="Fermer la personnalisation"><X size={16} /></button>
           </div>
-          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Couleur de l'avatar</div>
-          <div className="mb-4 flex flex-wrap gap-2">
-            {COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => update({ accent: color, background: color + "20" })}
-                aria-label={"Choisir la couleur " + color}
-                aria-pressed={preferences.accent === color}
-                className="h-7 w-7 rounded-full border-2 transition"
-                style={{ background: color, borderColor: preferences.accent === color ? "#fff" : "transparent" }}
-              />
-            ))}
-          </div>
-          <label className="mb-3 flex items-center justify-between gap-3 text-xs text-slate-300">
-            <span className="flex items-center gap-2"><Volume2 size={14} /> Lire automatiquement les nouvelles réponses</span>
-            <input
-              type="checkbox"
-              checked={preferences.autoSpeak}
-              onChange={(event) => update({ autoSpeak: event.target.checked })}
-              className="accent-cyan-400"
-            />
-          </label>
-          <label className="mb-3 block text-xs text-slate-300">
-            <span className="mb-1.5 flex items-center gap-2"><Mic2 size={14} /> Voix</span>
-            <select
-              value={preferences.voice}
-              onChange={(event) => update({ voice: event.target.value })}
-              className="w-full rounded-lg border border-white/10 bg-[#070c15] px-3 py-2 text-xs text-slate-200"
-            >
-              <option value="">Voix par défaut du navigateur</option>
-              {voices.map((voice) => (
-                <option key={voice.name} value={voice.name}>{voice.name} · {voice.lang}</option>
+
+          <fieldset className="nova-avatar-fieldset">
+            <legend>Style du personnage</legend>
+            <div className="nova-avatar-choice-row">
+              {[
+                ["human", "Humain"],
+                ["robot", "Robot"],
+                ["fox", "Renard"],
+              ].map(([value, label]) => (
+                <button key={value} type="button" className={preferences.style === value ? "is-selected" : ""} onClick={() => update({ style: value })} aria-pressed={preferences.style === value}>{label}</button>
               ))}
+            </div>
+          </fieldset>
+
+          {preferences.style === "human" && (
+            <>
+              <Palette label="Teint" values={PALETTES.skin} selected={preferences.skin} onSelect={(skin) => update({ skin })} />
+              <Palette label="Cheveux" values={PALETTES.hair} selected={preferences.hair} onSelect={(hair) => update({ hair })} />
+              <fieldset className="nova-avatar-fieldset">
+                <legend>Coiffure</legend>
+                <div className="nova-avatar-choice-row">
+                  {[
+                    ["short", "Courte"],
+                    ["long", "Longue"],
+                    ["curly", "Bouclée"],
+                  ].map(([value, label]) => (
+                    <button key={value} type="button" className={preferences.hairStyle === value ? "is-selected" : ""} onClick={() => update({ hairStyle: value })} aria-pressed={preferences.hairStyle === value}>{label}</button>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="nova-avatar-toggle">
+                <span><Glasses size={15} /> Lunettes</span>
+                <input type="checkbox" checked={preferences.glasses} onChange={(event) => update({ glasses: event.target.checked })} />
+              </label>
+              <fieldset className="nova-avatar-fieldset">
+                <legend>Accessoire</legend>
+                <div className="nova-avatar-choice-row">
+                  <button type="button" className={preferences.accessory === "none" ? "is-selected" : ""} onClick={() => update({ accessory: "none" })}>Aucun</button>
+                  <button type="button" className={preferences.accessory === "headphones" ? "is-selected" : ""} onClick={() => update({ accessory: "headphones" })}>Casque</button>
+                </div>
+              </fieldset>
+            </>
+          )}
+
+          <Palette label="Vêtement" values={PALETTES.outfit} selected={preferences.outfit} onSelect={(outfit) => update({ outfit })} />
+          <Palette label="Couleur principale" values={PALETTES.accent} selected={preferences.accent} onSelect={(accent) => update({ accent, background: accent + "20" })} />
+
+          <label className="nova-avatar-toggle">
+            <span><Volume2 size={15} /> Parler automatiquement après chaque réponse</span>
+            <input type="checkbox" checked={preferences.autoSpeak} onChange={(event) => update({ autoSpeak: event.target.checked })} />
+          </label>
+          <label className="nova-avatar-fieldset nova-avatar-voice">
+            <span>Voix</span>
+            <select value={preferences.voice} onChange={(event) => update({ voice: event.target.value })}>
+              <option value="">Choisir automatiquement selon la langue</option>
+              {voices.map((voice) => <option key={voice.name + voice.lang} value={voice.name}>{voice.name} · {voice.lang}</option>)}
             </select>
           </label>
-          <label className="block text-xs text-slate-300">
-            <span className="mb-1.5 flex justify-between">
-              <span>Vitesse de parole</span>
-              <span>{Number(preferences.rate).toFixed(1)}×</span>
-            </span>
-            <input
-              type="range"
-              min="0.8"
-              max="1.2"
-              step="0.1"
-              value={preferences.rate}
-              onChange={(event) => update({ rate: Number(event.target.value) })}
-              className="w-full accent-cyan-400"
-            />
+          <label className="nova-avatar-fieldset nova-avatar-voice">
+            <span className="nova-avatar-rate"><span>Vitesse de parole</span><strong>{Number(preferences.rate).toFixed(1)}×</strong></span>
+            <input type="range" min="0.8" max="1.2" step="0.1" value={preferences.rate} onChange={(event) => update({ rate: Number(event.target.value) })} />
           </label>
-          <p className="mt-3 text-[10px] leading-5 text-slate-500">
-            Les préférences sont enregistrées sur cet appareil. La synchronisation entre appareils nécessitera de les relier au profil du compte.
-          </p>
+          <p className="nova-avatar-editor__note">Tes choix sont enregistrés pour ce compte sur cet appareil.</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }
