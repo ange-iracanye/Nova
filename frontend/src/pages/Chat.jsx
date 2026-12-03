@@ -3269,6 +3269,7 @@ const conversation =
                     avatarUserKey={avatarStorageKey}
                     question={index > 0 && visibleMessages[index - 1]?.role === "user" ? visibleMessages[index - 1].text : ""}
                     email={demo ? "" : currentUser?.email || ""}
+                    demoSessionId={demo ? demoSession || "" : ""}
                     apiUrl={API_URL}
                     isLatest={index === visibleMessages.length - 1}
                     index={index}
