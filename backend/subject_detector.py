@@ -100,6 +100,7 @@ class SubjectDetector:
                 "plant",
                 "plants",
                 "photosynthesis",
+                "photosynthèse",
                 "chlorophyll",
                 "organism",
                 "organisms",
@@ -375,6 +376,7 @@ class SubjectDetector:
             "photosynthesis":
                 [
                     "photosynthesis",
+                    "photosynthèse",
                     "photosynthesis process"
                 ],
 
