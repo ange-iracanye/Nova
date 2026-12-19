@@ -11,7 +11,7 @@
 - Production CORS accepts explicitly configured HTTPS origins.
 - Production routes require an authenticated Nova session except for the explicit public allowlist (registration, login, health/readiness and required auth flows).
 - Public API documentation and the public demo are disabled in the V1 Render configuration with `NOVA_ENABLE_DOCS=false` and `NOVA_ENABLE_DEMO=false`.
-- Request bodies and uploads have configured size limits. Authentication, chat and destructive privacy endpoints have rate limits.
+- Request bodies and uploads have configured size limits. Login, registration, chat, account deletion and memory-clearing routes have configured rate limits.
 - Responses include request IDs and production security headers, including CSP, HSTS, frame/content-type protections and a restrictive Permissions Policy.
 - Per-user settings and long-term memory use user-scoped storage. Users can clear memory independently of deleting their account.
 - Account deletion removes the user's database account, sessions, memory, settings, legacy local account copy and persisted conversations where those stores are configured.
