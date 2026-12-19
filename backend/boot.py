@@ -117,8 +117,9 @@ def _database_probe() -> tuple[bool, str | None]:
     if not url:
         return False, "NOVA_DATABASE_URL is not configured"
     try:
-        import psycopg
-        with psycopg.connect(url, connect_timeout=5, sslmode="require") as connection:
+        # Reuse the same IPv4-aware connector as persistent session storage.
+        from backend.postgres_sessions import _connect_postgres
+        with _connect_postgres(url, timeout=5) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
                 cursor.fetchone()
