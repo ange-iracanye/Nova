@@ -117,6 +117,8 @@ def _is_expired(memory: dict[str, Any]) -> bool:
 
 
 def _is_active(memory: dict[str, Any]) -> bool:
+    if not isinstance(memory, dict):
+        return False
     return not _is_expired(memory) and not memory.get("superseded_by") and memory.get("status", "active") == "active"
 
 
@@ -174,7 +176,8 @@ def install_memory_quality(MemoryManager) -> None:
         result["importance"] = importance_f
         result["confidence"] = confidence_f
         result["expires_at"] = expires_at
-        result.setdefault("metadata", {})
+        if not isinstance(result.get("metadata"), dict):
+            result["metadata"] = {}
         result["metadata"].setdefault("memory_version", 3)
 
         if kind in {"fact", "preference", "goal", "learning"}:
@@ -215,10 +218,10 @@ def install_memory_quality(MemoryManager) -> None:
         results = _ORIGINAL_SEARCH(self, email, query, limit=min(300, max(limit * 3, 12)), subject=subject)
         rescored = []
         for item in results:
+            if not isinstance(item, dict):
+                continue
             memory = item.get("memory", {})
             if not _is_active(memory):
-                continue
-            if not isinstance(memory, dict) or not _is_active(memory):
                 continue
             semantic = _safe_unit_value(item.get("score", item.get("similarity", 0.0)), 0.0)
             recency = _recency(memory, 45.0 if memory.get("type") == "episode" else 365.0)
@@ -275,7 +278,7 @@ def install_memory_quality(MemoryManager) -> None:
 
     def consolidate(self, email):
         data = self.load(email)
-        active = [m for m in data.get("memories", []) if _is_active(m)]
+        active = [m for m in data.get("memories", []) if isinstance(m, dict) and _is_active(m)]
         seen = {}
         removed = 0
         for memory in active:

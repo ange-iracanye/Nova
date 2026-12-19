@@ -67,3 +67,36 @@ def test_quality_context_bounds_invalid_character_limit(tmp_path, monkeypatch):
 
     assert isinstance(context, str)
     assert len(context) <= 12000
+
+def test_quality_adapter_ignores_non_dictionary_records_and_repairs_metadata(tmp_path, monkeypatch):
+    manager = _manager(tmp_path, monkeypatch)
+    memory = manager.add_memory("student@example.com", "I prefer concise explanations", "preference")
+    memory["metadata"] = "corrupt"
+    manager._write(manager.user_file("student@example.com"), {
+        **manager.default_memory(),
+        "memories": [None, "broken", memory],
+    })
+
+    results = manager.search("student@example.com", "concise", limit=1)
+    assert len(results) == 1
+
+    repaired = manager.add_memory(
+        "student@example.com",
+        "I prefer concise explanations",
+        "preference",
+    )
+    assert isinstance(repaired["metadata"], dict)
+    assert repaired["metadata"]["memory_version"] == 3
+
+
+def test_quality_consolidation_skips_non_dictionary_records(tmp_path, monkeypatch):
+    manager = _manager(tmp_path, monkeypatch)
+    memory = manager.add_memory("student@example.com", "Reviewed algebra")
+    manager._write(manager.user_file("student@example.com"), {
+        **manager.default_memory(),
+        "memories": [None, "broken", memory],
+    })
+
+    result = manager.consolidate("student@example.com")
+
+    assert result == {"removed": 0, "remaining": 1}
