@@ -56,19 +56,51 @@ def _canonical_type(memory_type: Any) -> str:
 
 def _importance(memory: dict[str, Any]) -> float:
     try:
-        return max(0.0, min(1.0, float(memory.get("importance", 0.5))))
-    except (TypeError, ValueError):
+        value = float(memory.get("importance", 0.5))
+        if not math.isfinite(value):
+            return 0.5
+        return max(0.0, min(1.0, value))
+    except (TypeError, ValueError, OverflowError):
         return 0.5
 
 
 def _confidence(memory: dict[str, Any]) -> float:
     try:
         value = float(memory.get("confidence", 0.7))
+        if not math.isfinite(value):
+            return 0.7
         if value > 1:
             value /= 100
         return max(0.0, min(1.0, value))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.7
+
+
+def _safe_unit_value(value: Any, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if not math.isfinite(number):
+        return default
+    if number > 1:
+        number /= 100
+    return max(0.0, min(1.0, number))
+
+
+def _safe_count(value: Any) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _safe_limit(value: Any, default: int = 8) -> int:
+    try:
+        limit = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return max(0, min(100, limit))
 
 
 def _recency(memory: dict[str, Any], half_life_days: float) -> float:
@@ -122,11 +154,8 @@ def install_memory_quality(MemoryManager) -> None:
                    metadata=None, formatted_text=None):
         set_active_user(email)
         kind = _canonical_type(memory_type)
-        importance_f = max(0.0, min(1.0, float(importance or 0.5)))
-        confidence_f = float(confidence if confidence is not None else 0.7)
-        if confidence_f > 1:
-            confidence_f /= 100
-        confidence_f = max(0.0, min(1.0, confidence_f))
+        importance_f = _safe_unit_value(importance, 0.5)
+        confidence_f = _safe_unit_value(confidence, 0.7)
         expires_at = (_now() + timedelta(days=180)).isoformat() if kind == "episode" else None
 
         result = _ORIGINAL_ADD(
@@ -151,6 +180,8 @@ def install_memory_quality(MemoryManager) -> None:
         if kind in {"fact", "preference", "goal", "learning"}:
             target_key = _contradiction_key(result)
             for existing in data.get("memories", []):
+                if not isinstance(existing, dict):
+                    continue
                 if existing.get("id") == result.get("id") or not _is_active(existing):
                     continue
                 if _contradiction_key(existing) != target_key:
@@ -159,7 +190,7 @@ def install_memory_quality(MemoryManager) -> None:
                     existing["confidence"] = max(_confidence(existing), confidence_f)
                     existing["importance"] = max(_importance(existing), importance_f)
                     existing["updated_at"] = now
-                    existing["recall_count"] = existing.get("recall_count", 0) + 1
+                    existing["recall_count"] = _safe_count(existing.get("recall_count")) + 1
                     self._write(self.user_file(email), data)
                     return existing
                 if confidence_f >= _confidence(existing) or kind in {"fact", "preference", "goal"}:
@@ -171,24 +202,29 @@ def install_memory_quality(MemoryManager) -> None:
         return result
 
     def search(self, email, query, limit=8, subject=None):
+        limit = _safe_limit(limit)
+        if limit == 0 or not isinstance(query, str) or not query.strip():
+            return []
         data = self.load(email)
-        active = [m for m in data.get("memories", []) if _is_active(m)]
+        active = [m for m in data.get("memories", []) if isinstance(m, dict) and _is_active(m)]
         if active != data.get("memories", []):
             data["memories"] = active
             data["statistics"]["total_memories"] = len(active)
             self._write(self.user_file(email), data)
 
-        results = _ORIGINAL_SEARCH(self, email, query, limit=max(limit * 3, 12), subject=subject)
+        results = _ORIGINAL_SEARCH(self, email, query, limit=min(300, max(limit * 3, 12)), subject=subject)
         rescored = []
         for item in results:
             memory = item.get("memory", {})
             if not _is_active(memory):
                 continue
-            semantic = float(item.get("score", item.get("similarity", 0.0)) or 0.0)
+            if not isinstance(memory, dict) or not _is_active(memory):
+                continue
+            semantic = _safe_unit_value(item.get("score", item.get("similarity", 0.0)), 0.0)
             recency = _recency(memory, 45.0 if memory.get("type") == "episode" else 365.0)
             importance = _importance(memory)
             confidence = _confidence(memory)
-            recall = min(1.0, float(memory.get("recall_count", 0) or 0) / 10.0)
+            recall = min(1.0, _safe_count(memory.get("recall_count")) / 10.0)
             item = dict(item)
             item["score"] = (0.62 * semantic) + (0.16 * recency) + (0.14 * importance) + (0.06 * confidence) + (0.02 * recall)
             rescored.append(item)
@@ -196,6 +232,10 @@ def install_memory_quality(MemoryManager) -> None:
         return rescored[:limit]
 
     def build_context(self, email, query, subject=None, limit=8, max_characters=12000):
+        try:
+            max_characters = max(1, min(50000, int(max_characters)))
+        except (TypeError, ValueError, OverflowError):
+            max_characters = 12000
         results = search(self, email, query, limit=limit, subject=subject)
         if not results:
             return "No relevant long-term memory."
@@ -228,7 +268,7 @@ def install_memory_quality(MemoryManager) -> None:
 
     def get_all(self, email):
         data = self.load(email)
-        active = [m for m in data.get("memories", []) if _is_active(m)]
+        active = [m for m in data.get("memories", []) if isinstance(m, dict) and _is_active(m)]
         data["memories"] = active
         data["statistics"]["total_memories"] = len(active)
         return data
@@ -246,7 +286,7 @@ def install_memory_quality(MemoryManager) -> None:
                 continue
             existing["confidence"] = max(_confidence(existing), _confidence(memory))
             existing["importance"] = max(_importance(existing), _importance(memory))
-            existing["recall_count"] = existing.get("recall_count", 0) + memory.get("recall_count", 0)
+            existing["recall_count"] = _safe_count(existing.get("recall_count")) + _safe_count(memory.get("recall_count"))
             memory["status"] = "superseded"
             memory["superseded_by"] = existing.get("id")
             removed += 1
