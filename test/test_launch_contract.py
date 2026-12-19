@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,6 +21,13 @@ class LaunchContractTests(unittest.TestCase):
     def test_launch_document_exists(self):
         self.assertTrue((ROOT / "docs/V1_PUBLIC_LAUNCH.md").exists())
         self.assertTrue((ROOT / "docs/PERFORMANCE_V1.md").exists())
+
+    def test_render_disables_public_demo_and_docs(self):
+        config = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+        api = next(service for service in config["services"] if service.get("name") == "nova-api")
+        env = {item["key"]: item.get("value") for item in api.get("envVars", [])}
+        self.assertEqual(env.get("NOVA_ENABLE_DEMO"), "false")
+        self.assertEqual(env.get("NOVA_ENABLE_DOCS"), "false")
 
     def test_frontend_has_production_metadata(self):
         index = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
