@@ -12,3 +12,10 @@ def test_subject_detector_accepts_explicit_dynamic_subject():
     result = detector.analyze("I'm studying quantum computing.")
     assert result["subject"]
     assert result["confidence"] >= 0.7
+
+
+def test_subject_detector_recognizes_french_biology_concept():
+    detector = SubjectDetector()
+    result = detector.analyze("Je révise la photosynthèse.", use_semantic=False)
+    assert result["subject"] == "biology"
+    assert result["topic"] == "photosynthesis"
