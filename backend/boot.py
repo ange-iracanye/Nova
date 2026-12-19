@@ -26,10 +26,8 @@ def _allowed_origins() -> set[str]:
 
 
 def _origin_allowed(origin: str) -> bool:
-    origin = origin.rstrip("/")
-    return origin in _allowed_origins() or (
-        origin.startswith("https://nova-frontend") and origin.endswith(".onrender.com")
-    )
+    """Allow only explicitly configured origins, including the public frontend."""
+    return bool(origin and origin.rstrip("/") in _allowed_origins())
 
 
 def _request_origin(scope: dict[str, Any]) -> str:
