@@ -38,3 +38,11 @@ class LaunchContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_render_frontend_build_uses_clean_lockfile_install():
+    config = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+    frontend = next(service for service in config["services"] if service.get("name") == "nova-frontend")
+    command = frontend.get("buildCommand", "")
+    assert "npm ci" in command
+    assert "npm install" not in command
