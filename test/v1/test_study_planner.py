@@ -62,3 +62,20 @@ def test_study_plan_includes_new_topics_before_strength_maintenance():
     assert [item["topic"] for item in plan] == ["Chemistry", "Biology"]
     assert plan[0]["action"] == "learn"
     assert plan[1]["action"] == "reinforce"
+
+
+def test_study_planner_normalizes_escaped_whitespace_and_bounds_topics():
+    planner = StudyPlanner()
+    plan = planner.build_plan({
+        "weaknesses": ["  Algebra\\n\\t basics  ", "Algebra basics"]
+    })
+    assert plan[0]["topic"] == "Algebra basics"
+    assert len(plan) == 1
+
+
+def test_study_planner_caps_topic_count_and_length():
+    planner = StudyPlanner()
+    topics = [f"Topic {index}" for index in range(150)] + ["X" * 500]
+    plan = planner.build_plan({"weaknesses": topics}, limit=20)
+    assert len(plan) == 20
+    assert all(len(item["topic"]) <= 160 for item in plan)
