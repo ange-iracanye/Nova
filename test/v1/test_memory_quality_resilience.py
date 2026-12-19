@@ -116,3 +116,15 @@ def test_quality_adapter_persists_lifecycle_metadata(tmp_path, monkeypatch):
     assert stored["updated_at"]
     assert stored["expires_at"]
     assert stored["metadata"]["memory_version"] == 3
+
+def test_quality_context_never_exceeds_a_small_character_limit(tmp_path, monkeypatch):
+    manager = _manager(tmp_path, monkeypatch)
+    manager.add_memory("student@example.com", "I prefer short algebra explanations", "preference")
+
+    context = manager.build_context(
+        "student@example.com",
+        "algebra",
+        max_characters=10,
+    )
+
+    assert len(context) <= 10

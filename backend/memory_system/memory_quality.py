@@ -275,7 +275,11 @@ def install_memory_quality(MemoryManager) -> None:
                 sections.append(f"- {text}")
         context = "\n".join(sections)
         if len(context) > max_characters:
-            context = context[:max_characters].rstrip() + "\n[Memory context truncated]"
+            marker = "\n[Memory context truncated]"
+            if max_characters <= len(marker):
+                context = context[:max_characters]
+            else:
+                context = context[:max_characters - len(marker)].rstrip() + marker
         return context
 
     def get_all(self, email):
