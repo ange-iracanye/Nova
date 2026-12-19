@@ -122,7 +122,7 @@ async def app(scope: dict[str, Any], receive: Callable[..., Awaitable[Any]], sen
         await _send_fast_json(send, 200, {"success": True, "service": "nova-api", "status": "healthy"}, scope)
         return
 
-    if path in {"/health", "/ready"}:
+    if path == "/health":
         await _send_fast_json(send, 200, {"success": True, "status": "healthy", "service": "nova-api"}, scope)
         return
 
