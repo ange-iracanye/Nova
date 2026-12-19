@@ -17,7 +17,9 @@ class StudyPlanner:
                 break
             if not isinstance(item, str):
                 continue
-            topic = " ".join(item.split())[:160]
+            # Profiles may contain literal escaped whitespace from imported text.
+            normalized = item.replace("\\r", " ").replace("\\n", " ").replace("\\t", " ")
+            topic = " ".join(normalized.split())[:160]
             topic = "".join(
                 char for char in topic
                 if char.isprintable()
