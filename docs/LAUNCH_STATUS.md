@@ -1,6 +1,6 @@
 # Nova V1 Public Launch Status
 
-Last reviewed: 2026-08-24
+Last reviewed: 2026-12-19
 
 ## Repository hardening completed
 
@@ -16,14 +16,14 @@ Last reviewed: 2026-08-24
 - Production security headers are enabled.
 - Request IDs are attached to responses.
 - Request and upload size limits are enforced.
-- Authentication endpoints and destructive privacy endpoints are rate limited.
+- Login, registration, chat, account deletion and memory-clearing routes have configured rate limits.
 - 16+ registration policy is enforced server-side with date-of-birth validation; the DOB is not persisted by Nova.
 - Settings are isolated per user.
 - Production browser authentication uses an HttpOnly session cookie; the production bearer token is not persisted in localStorage.
 - Users can clear long-term memory independently.
 - Users can permanently delete their account and account-owned data.
-- Production session storage uses PostgreSQL when `NOVA_DATABASE_URL` is configured.
-- `/ready` now verifies PostgreSQL connectivity/authentication and OpenRouter configuration without exposing secrets.
+- Production session storage requires `NOVA_DATABASE_URL` and an IPv4-reachable PostgreSQL host; production fails closed instead of falling back to ephemeral SQLite.
+- `/ready` verifies PostgreSQL connectivity/authentication and the presence of the OpenRouter API key without exposing secrets. The Render wrapper forwards readiness requests to this check rather than returning a process-only success.
 - Render uses a lightweight boot layer so health checks bind before the ML runtime initializes.
 - Automated backend/frontend CI is configured.
 - Automated CodeQL and Python dependency-audit workflows are configured.
