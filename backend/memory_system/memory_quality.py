@@ -169,6 +169,15 @@ def install_memory_quality(MemoryManager) -> None:
             return result
 
         data = self.load(email)
+        stored = next(
+            (
+                item for item in data.get("memories", [])
+                if isinstance(item, dict) and item.get("id") == result.get("id")
+            ),
+            None,
+        )
+        if stored is not None:
+            result = stored
         now = _now().isoformat()
         result["type"] = kind
         result["status"] = "active"

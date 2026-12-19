@@ -100,3 +100,19 @@ def test_quality_consolidation_skips_non_dictionary_records(tmp_path, monkeypatc
     result = manager.consolidate("student@example.com")
 
     assert result == {"removed": 0, "remaining": 1}
+
+def test_quality_adapter_persists_lifecycle_metadata(tmp_path, monkeypatch):
+    manager = _manager(tmp_path, monkeypatch)
+
+    created = manager.add_memory(
+        "student@example.com",
+        "I am reviewing algebra",
+        "episode",
+    )
+    stored = manager.load("student@example.com")["memories"][0]
+
+    assert created["id"] == stored["id"]
+    assert stored["status"] == "active"
+    assert stored["updated_at"]
+    assert stored["expires_at"]
+    assert stored["metadata"]["memory_version"] == 3
