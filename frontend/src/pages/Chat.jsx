@@ -457,7 +457,7 @@ function Message({
 
   return (
     <article
-      className={`nova-chat-message-row nova-message-enter flex w-full ${
+      className={`nova-chat-message-row nova-message-enter ${message.streaming ? "nova-message-streaming" : ""} flex w-full ${
         isUser ? "justify-end" : "justify-start"
       }`}
     >
@@ -2972,6 +2972,7 @@ const conversation =
                       ? "Offline"
                       : "Connecting"}
                   </span>
+                  {loading && <span className="nova-header-activity"><i /> Replying</span>}
                 </div>
               </div>
             </div>
@@ -3183,6 +3184,7 @@ const conversation =
 
         <main
           ref={container}
+          aria-busy={loading}
           className="nova-chat-timeline nova-scrollbar min-h-0 flex-1 overflow-y-auto"
         >
           {!messages.length ? (
@@ -3266,7 +3268,7 @@ const conversation =
               </div>
             </div>
           ) : (
-            <div className="nova-message-list mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-6 md:px-6 md:py-8">
+            <div className="nova-message-list mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-6 md:px-6 md:py-8" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation messages">
               {visibleMessages.map(
                 (message, index) => (
                   <Message
