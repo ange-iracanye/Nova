@@ -192,3 +192,13 @@
   .nova-chat-sidebar { width: min(88vw, 340px); }
   .nova-history-item:not(.is-active):hover { transform: none; }
 }
+
+/* The in-app motion preference must override every chat animation. */
+html.nova-reduce-motion .nova-chat-shell *,
+html.nova-reduce-motion .nova-chat-shell *::before,
+html.nova-reduce-motion .nova-chat-shell *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.nova-reduce-motion .nova-chat-shell .nova-message-enter { opacity: 1; transform: none; }
