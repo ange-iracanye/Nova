@@ -2,18 +2,18 @@
 
 ## Current status
 
-Nova V1 is configured for a public single-instance Render deployment using OpenRouter for AI inference and PostgreSQL persistence. The repository contains production CORS hardening, secure session cookies, persistent server-side sessions, request IDs, security headers, account deletion, and public demo support.
+Nova V1 is configured for a public single-instance Render deployment using OpenRouter for AI inference and PostgreSQL persistence. The repository contains production CORS hardening, secure session cookies, persistent server-side sessions, request IDs, security headers, account deletion, and public demo disabled in production.
 
 The remaining gates below require real production credentials/environment access or an operator decision/review that cannot be verified from source control alone.
 
 ## Selected V1 product decisions
 
 - AI provider: OpenRouter.
-- Primary model: `nvidia/nemotron-3-ultra-550b-a55b:free`.
+- Primary model: `nvidia/nemotron-3-ultra:free`.
 - Fallback: `openrouter/free`.
-- Public demo: enabled for the deployed V1 experience.
+- Public demo: disabled for V1.
 - Minimum user age: 16.
-- Account deletion: immediate user-requested deletion of account-owned application data where technically available.
+- Account deletion: permanent deletion of account-owned application data across configured stores; cleanup failures must be surfaced rather than reported as success.
 - Memory controls: users should be able to clear memory independently of deleting the account.
 - Intended database: Supabase PostgreSQL via `NOVA_DATABASE_URL`.
 - Operator: Iracanye Ange-Michaël, France.
@@ -82,7 +82,7 @@ The repository is wired for PostgreSQL through `NOVA_DATABASE_URL`, and the Rend
 ## Release procedure
 
 1. Run the complete test suite.
-2. Run `npm run lint` and `npm run build` in `frontend`.
+2. Run `npm ci`, `npm run lint`, and `npm run build` in `frontend`.
 3. Deploy with the production environment variables.
 4. Run the production smoke/E2E checks with two separate accounts.
 5. Verify account isolation and deletion.

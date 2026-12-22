@@ -36,9 +36,9 @@ DATA_DIR = Path(os.getenv("NOVA_DATA_DIR", "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 auth.USERS_FILE = DATA_DIR / "users.json"
 
-# Use the same PersistentSessionStore factory as the boot wrapper. It selects
-# PostgreSQL only when the configured database host has a usable IPv4 route,
-# otherwise both boot and the production app share the same SQLite fallback.
+# Use the same PersistentSessionStore factory as the boot wrapper. In
+# production it requires NOVA_DATABASE_URL and a usable IPv4 route, and fails
+# closed rather than silently falling back to ephemeral SQLite storage.
 # This is critical because login/register are handled by backend.boot while
 # authenticated chat/dashboard requests are handled by this application.
 api.auth_sessions = PersistentSessionStore(

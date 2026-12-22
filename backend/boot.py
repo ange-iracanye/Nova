@@ -26,10 +26,8 @@ def _allowed_origins() -> set[str]:
 
 
 def _origin_allowed(origin: str) -> bool:
-    origin = origin.rstrip("/")
-    return origin in _allowed_origins() or (
-        origin.startswith("https://nova-frontend") and origin.endswith(".onrender.com")
-    )
+    """Allow only explicitly configured origins, including the public frontend."""
+    return bool(origin and origin.rstrip("/") in _allowed_origins())
 
 
 def _request_origin(scope: dict[str, Any]) -> str:
@@ -117,8 +115,9 @@ def _database_probe() -> tuple[bool, str | None]:
     if not url:
         return False, "NOVA_DATABASE_URL is not configured"
     try:
-        import psycopg
-        with psycopg.connect(url, connect_timeout=5, sslmode="require") as connection:
+        # Reuse the same IPv4-aware connector as persistent session storage.
+        from backend.postgres_sessions import _connect_postgres
+        with _connect_postgres(url, timeout=5) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
                 cursor.fetchone()
