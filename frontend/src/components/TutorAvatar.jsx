@@ -289,6 +289,7 @@ export default function TutorAvatar({
           <div className="nova-tutor-avatar__title">Je t'explique la réponse</div>
           <p className="nova-tutor-avatar__status" aria-live="polite">
             {explanationLoading ? "Je prépare une explication claire…" : speaking ? "Nova est en train de parler" : supported ? "Ton tuteur est prêt à expliquer" : "La lecture vocale n'est pas disponible ici"}
+            {speaking && <span className="nova-tutor-avatar__wave" aria-hidden="true"><i /><i /><i /><i /></span>}
           </p>
         </div>
         <div className="nova-tutor-avatar__actions">
