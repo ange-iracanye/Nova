@@ -2581,14 +2581,14 @@ const conversation =
           =================================================== */}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[320px] shrink-0 flex-col border-r border-white/[.07] bg-[#070a11]/95 shadow-2xl backdrop-blur-2xl transition-transform duration-300 md:relative md:z-auto md:translate-x-0 ${
+        className={`nova-chat-sidebar fixed inset-y-0 left-0 z-40 flex w-[320px] shrink-0 flex-col border-r border-white/[.07] bg-[#070a11]/95 shadow-2xl backdrop-blur-2xl transition-transform duration-300 md:relative md:z-auto md:translate-x-0 ${
           sidebar
             ? "translate-x-0"
             : "-translate-x-full md:-ml-[320px]"
         }`}
       >
         {/* SIDEBAR HEADER */}
-        <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4">
+        <div className="nova-sidebar-header flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4">
           <button
             onClick={() =>
               navigate("/")
@@ -2627,7 +2627,7 @@ const conversation =
           <button
             onClick={newChat}
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.065] px-4 py-3.5 text-sm font-semibold transition hover:bg-white/[.1] disabled:cursor-not-allowed disabled:opacity-50"
+            className="nova-new-chat-button flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.065] px-4 py-3.5 text-sm font-semibold transition hover:bg-white/[.1] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={17} />
             New Chat
@@ -2656,7 +2656,7 @@ const conversation =
                   )
                 }
                 placeholder="Search chats..."
-                className="w-full rounded-xl border border-white/[.07] bg-black/20 py-2.5 pl-9 pr-12 text-xs outline-none placeholder:text-slate-600 focus:border-sky-400/20"
+                className="nova-history-search w-full rounded-xl border border-white/[.07] bg-black/20 py-2.5 pl-9 pr-12 text-xs outline-none placeholder:text-slate-600 focus:border-sky-400/20"
               />
 
               <kbd className="absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-600 lg:block">
@@ -2752,7 +2752,7 @@ const conversation =
                   return (
                     <div
                       key={item.id}
-                      className={`group relative rounded-xl border ${
+                      className={`nova-history-item group relative rounded-xl border ${active ? "is-active" : ""} ${
                         active
                           ? "border-white/[.09] bg-white/[.055]"
                           : "border-transparent hover:border-white/[.05] hover:bg-white/[.025]"
@@ -2766,6 +2766,7 @@ const conversation =
                         }
                         disabled={loading}
                         className="w-full px-3 py-3 text-left"
+                        aria-current={active ? "page" : undefined}
                       >
                         <div className="flex items-start gap-2.5">
                           <MessageSquare

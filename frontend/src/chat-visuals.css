@@ -168,3 +168,27 @@
 @media (max-width: 520px) {
   .nova-header-activity { display: none; }
 }
+
+/* Conversation navigation gets the same quiet, layered treatment. */
+.nova-chat-sidebar {
+  border-right-color: rgba(130, 170, 196, .12);
+  background: linear-gradient(180deg, rgba(10, 17, 30, .98), rgba(6, 11, 21, .98));
+  box-shadow: 18px 0 50px rgba(0,0,0,.12);
+}
+.nova-sidebar-header { border-bottom-color: rgba(148, 163, 184, .1); }
+.nova-new-chat-button {
+  border-color: rgba(111, 211, 238, .2);
+  background: linear-gradient(115deg, rgba(48, 132, 164, .18), rgba(90, 92, 163, .14));
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.12);
+}
+.nova-new-chat-button:hover { border-color: rgba(111, 211, 238, .38); background: linear-gradient(115deg, rgba(48, 132, 164, .25), rgba(90, 92, 163, .2)); }
+.nova-history-search { background: rgba(3, 8, 17, .46); border-color: rgba(148, 163, 184, .13); color: #dceaf5; transition: border-color .2s, box-shadow .2s, background .2s; }
+.nova-history-search:focus { border-color: rgba(103, 221, 246, .42); background: rgba(8, 17, 30, .8); box-shadow: 0 0 0 3px rgba(73, 193, 224, .07); }
+.nova-history-item { transition: border-color .2s, background .2s, transform .2s; }
+.nova-history-item.is-active { border-color: rgba(103, 221, 246, .2) !important; background: linear-gradient(110deg, rgba(43, 111, 139, .16), rgba(95, 92, 157, .08)) !important; box-shadow: inset 2px 0 rgba(112, 221, 244, .8), 0 8px 24px rgba(0,0,0,.1); }
+.nova-history-item:not(.is-active):hover { transform: translateX(2px); }
+.nova-chat-sidebar .nova-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(127, 165, 191, .22) transparent; }
+@media (max-width: 767px) {
+  .nova-chat-sidebar { width: min(88vw, 340px); }
+  .nova-history-item:not(.is-active):hover { transform: none; }
+}
