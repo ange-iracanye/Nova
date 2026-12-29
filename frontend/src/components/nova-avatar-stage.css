@@ -252,3 +252,39 @@ html.nova-reduce-motion .nova-avatar-stage *::after {
 html.nova-reduce-motion .nova-avatar-stage__core {
   transform: none !important;
 }
+
+
+/* Expression cues change subtly with the assistant's current state. */
+.nova-avatar-art .nova-avatar-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .22s ease, fill .22s ease;
+}
+.nova-avatar-art[data-state="listening"] .nova-avatar-eye {
+  transform: scaleY(1.16);
+}
+.nova-avatar-art[data-state="thinking"] .nova-avatar-eye {
+  transform: translateY(-2px);
+}
+.nova-avatar-art[data-state="success"] .nova-avatar-eye {
+  transform: scaleY(.88);
+}
+.nova-avatar-art[data-state="error"] .nova-avatar-eye {
+  transform: translateY(2px) scaleY(.9);
+}
+.nova-avatar-art[data-state="listening"] .nova-avatar-mouth {
+  opacity: .8;
+}
+.nova-avatar-art[data-state="thinking"] .nova-avatar-mouth {
+  opacity: .72;
+}
+.nova-avatar-art[data-state="success"] .nova-avatar-mouth {
+  filter: drop-shadow(0 0 2px rgba(52,211,153,.3));
+}
+.nova-avatar-art.is-speaking .nova-avatar-mouth {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-avatar-art .nova-avatar-eye,
+  .nova-avatar-art .nova-avatar-mouth { transition: none; }
+}
