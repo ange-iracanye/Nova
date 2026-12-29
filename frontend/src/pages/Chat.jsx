@@ -54,6 +54,7 @@ import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
 import TutorAvatar from "../components/TutorAvatar";
 import NovaAvatarStage from "../components/NovaAvatarStage";
+import SavedAnswersMenu from "../components/SavedAnswersMenu";
 import "../chat-fixes.css";
 import "../chat-visuals.css";
 
@@ -689,6 +690,8 @@ function Message({
                   <Copy size={13} />
                   Copy
                 </button>
+
+                <SavedAnswersMenu text={message.text} question={question} userKey={avatarUserKey} />
 
                 <button
                   type="button"
