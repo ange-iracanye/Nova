@@ -30,9 +30,10 @@ export default function SavedAnswersMenu({ text = "", question = "", userKey = "
   }, [storageKey]);
 
   const persist = (next) => {
-    setSaved(next);
+    const limited = next.slice(0, 40);
+    setSaved(limited);
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next.slice(0, 40)));
+      window.localStorage.setItem(storageKey, JSON.stringify(limited));
     } catch {
       // Storage can be full or disabled; the current UI state still remains usable.
     }
