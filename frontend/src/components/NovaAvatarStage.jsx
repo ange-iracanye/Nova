@@ -75,6 +75,7 @@ export default function NovaAvatarStage({
           <AvatarIllustration
             preferences={preferences}
             speaking={safeState === "speaking"}
+            state={safeState}
             size={Math.round(size * 0.82)}
           />
           <span className="nova-avatar-stage__glint" />
