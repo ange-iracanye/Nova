@@ -54,7 +54,6 @@ import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
 import TutorAvatar from "../components/TutorAvatar";
 import NovaAvatarStage from "../components/NovaAvatarStage";
-import AvatarIllustration from "../components/AvatarIllustration";
 import "../chat-fixes.css";
 import "../chat-visuals.css";
 
