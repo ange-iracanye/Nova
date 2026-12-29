@@ -1,0 +1,150 @@
+/* CSS 3D stage around Nova's customizable illustrated avatar.
+   This is a lightweight perspective treatment, not a WebGL character model. */
+.nova-avatar-stage {
+  display: inline-grid;
+  width: var(--nova-avatar-size, 88px);
+  height: var(--nova-avatar-size, 88px);
+  flex: 0 0 auto;
+  place-items: center;
+  perspective: 720px;
+  isolation: isolate;
+  vertical-align: middle;
+}
+.nova-avatar-stage__scene {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  transform-style: preserve-3d;
+  animation: nova-stage-float 5.2s ease-in-out infinite;
+}
+.nova-avatar-stage__halo {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--nova-avatar-accent) 24%, transparent), transparent 70%);
+  filter: blur(7px);
+  transform: translateZ(-12px);
+  opacity: .8;
+}
+.nova-avatar-stage__core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translateZ(15px) rotateY(-7deg);
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 9px 10px rgba(0,0,0,.32));
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), filter .35s ease;
+}
+.nova-avatar-stage:hover .nova-avatar-stage__core {
+  transform: translateZ(23px) rotateY(8deg) rotateX(-4deg) scale(1.035);
+  filter: drop-shadow(0 13px 15px rgba(0,0,0,.38));
+}
+.nova-avatar-stage__core::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 1px 5px rgba(255,255,255,.14), 0 0 20px color-mix(in srgb, var(--nova-avatar-accent) 17%, transparent);
+}
+.nova-avatar-stage__orbit {
+  position: absolute;
+  inset: 4%;
+  border: 1px solid color-mix(in srgb, var(--nova-avatar-accent) 34%, transparent);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.nova-avatar-stage__orbit--outer {
+  transform: rotateX(68deg) rotateZ(-24deg) translateZ(-3px);
+  animation: nova-stage-orbit 12s linear infinite;
+}
+.nova-avatar-stage__orbit--inner {
+  inset: 13%;
+  border-color: rgba(190,220,255,.2);
+  transform: rotateY(70deg) rotateX(16deg);
+  animation: nova-stage-orbit-reverse 16s linear infinite;
+}
+.nova-avatar-stage__orbit-dot {
+  position: absolute;
+  z-index: 3;
+  top: 13%;
+  right: 19%;
+  width: max(4px, calc(var(--nova-avatar-size, 88px) * .065));
+  height: max(4px, calc(var(--nova-avatar-size, 88px) * .065));
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 50%;
+  background: var(--nova-avatar-accent);
+  box-shadow: 0 0 12px var(--nova-avatar-accent);
+  transform: translateZ(30px);
+}
+.nova-avatar-stage__status {
+  position: absolute;
+  z-index: 4;
+  right: 8%;
+  bottom: 10%;
+  width: max(6px, calc(var(--nova-avatar-size, 88px) * .105));
+  height: max(6px, calc(var(--nova-avatar-size, 88px) * .105));
+  border: 2px solid #0b1220;
+  border-radius: 50%;
+  background: #64748b;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.06);
+}
+.nova-avatar-stage[data-state="thinking"] .nova-avatar-stage__status {
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251,191,36,.85);
+  animation: nova-stage-status 1s ease-in-out infinite;
+}
+.nova-avatar-stage[data-state="speaking"] .nova-avatar-stage__status {
+  background: #34d399;
+  box-shadow: 0 0 13px rgba(52,211,153,.9);
+  animation: nova-stage-status .65s ease-in-out infinite;
+}
+.nova-avatar-stage[data-state="error"] .nova-avatar-stage__status {
+  background: #fb7185;
+}
+.nova-avatar-stage[data-state="thinking"] .nova-avatar-stage__orbit--outer {
+  animation-duration: 3.2s;
+}
+.nova-avatar-stage[data-state="speaking"] .nova-avatar-stage__orbit--inner {
+  animation-duration: 4s;
+}
+.nova-avatar-stage[data-state="speaking"] .nova-avatar-stage__halo {
+  opacity: 1;
+  filter: blur(10px);
+}
+@keyframes nova-stage-float {
+  0%,100% { transform: translateY(0) rotateX(0deg); }
+  50% { transform: translateY(-3px) rotateX(2deg); }
+}
+@keyframes nova-stage-orbit {
+  from { transform: rotateX(68deg) rotateZ(-24deg) translateZ(-3px); }
+  to { transform: rotateX(68deg) rotateZ(336deg) translateZ(-3px); }
+}
+@keyframes nova-stage-orbit-reverse {
+  from { transform: rotateY(70deg) rotateX(16deg) rotateZ(0deg); }
+  to { transform: rotateY(70deg) rotateX(16deg) rotateZ(-360deg); }
+}
+@keyframes nova-stage-status {
+  0%,100% { transform: scale(.82); opacity: .7; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-avatar-stage *,
+  .nova-avatar-stage *::before,
+  .nova-avatar-stage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html.nova-reduce-motion .nova-avatar-stage *,
+html.nova-reduce-motion .nova-avatar-stage *::before,
+html.nova-reduce-motion .nova-avatar-stage *::after {
+  animation: none !important;
+  transition: none !important;
+}
