@@ -8,7 +8,7 @@
   perspective: 760px;
   isolation: isolate;
   vertical-align: middle;
-  contain: layout paint;
+  contain: layout;
   touch-action: pan-y;
 }
 .nova-avatar-stage__scene {
@@ -244,4 +244,11 @@ html.nova-reduce-motion .nova-avatar-stage *::before,
 html.nova-reduce-motion .nova-avatar-stage *::after {
   animation: none !important;
   transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-avatar-stage__core { transform: none !important; }
+}
+html.nova-reduce-motion .nova-avatar-stage__core {
+  transform: none !important;
 }
