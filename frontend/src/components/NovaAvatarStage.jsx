@@ -26,12 +26,13 @@ export default function NovaAvatarStage({
     ? state
     : "idle";
   const accent = preferences.accent || "#38BDF8";
+  const rawDepth = Number(preferences.depth ?? 1);
   const depth = preferences.depthEnabled === false
     ? 0
-    : clamp(Number(preferences.depth) || 1, 0, 1.5);
+    : clamp(Number.isFinite(rawDepth) ? rawDepth : 1, 0, 1.5);
 
   const handlePointerMove = (event) => {
-    if (event.pointerType !== "mouse" || depth === 0) return;
+    if (event.pointerType !== "mouse" || depth === 0 || document.documentElement.classList.contains("nova-reduce-motion") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
