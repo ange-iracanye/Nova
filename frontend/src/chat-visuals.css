@@ -202,3 +202,56 @@ html.nova-reduce-motion .nova-chat-shell *::after {
   scroll-behavior: auto !important;
 }
 html.nova-reduce-motion .nova-chat-shell .nova-message-enter { opacity: 1; transform: none; }
+
+
+/* Live dictation feedback mirrors Nova's listening state. */
+.nova-dictation-live {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: .55rem;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid rgba(96,165,250,.2);
+  border-radius: 14px;
+  background: linear-gradient(110deg, rgba(20,42,69,.74), rgba(15,24,43,.72));
+  padding: .25rem .75rem .25rem .35rem;
+  color: #bfdbfe;
+  font-size: .68rem;
+  font-weight: 650;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.04);
+}
+.nova-dictation-live__wave {
+  display: inline-flex;
+  height: 17px;
+  align-items: center;
+  gap: 2px;
+}
+.nova-dictation-live__wave i {
+  display: block;
+  width: 3px;
+  height: 5px;
+  border-radius: 4px;
+  background: #7dd3fc;
+  animation: nova-dictation-wave .65s ease-in-out infinite alternate;
+}
+.nova-dictation-live__wave i:nth-child(2) { animation-delay: .12s; }
+.nova-dictation-live__wave i:nth-child(3) { animation-delay: .24s; }
+.nova-dictation-live__wave i:nth-child(4) { animation-delay: .36s; }
+.nova-dictation-live__hint {
+  margin-left: .2rem;
+  color: #718ba8;
+  font-size: .61rem;
+  font-weight: 500;
+}
+@keyframes nova-dictation-wave {
+  from { height: 4px; opacity: .55; }
+  to { height: 16px; opacity: 1; }
+}
+@media (max-width: 520px) {
+  .nova-dictation-live__hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-dictation-live__wave i { animation: none; height: 7px; }
+}
+html.nova-reduce-motion .nova-dictation-live__wave i { animation: none; height: 7px; }
