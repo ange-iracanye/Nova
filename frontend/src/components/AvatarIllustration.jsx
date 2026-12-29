@@ -6,7 +6,7 @@ const HAIR_SHAPES = {
   curly: "M27 67 C12 55 21 32 37 29 C36 9 61 8 70 21 C83 4 106 14 106 26 C127 22 141 44 131 61 C141 75 129 88 117 86 L111 63 C101 50 91 45 80 43 C64 49 50 48 39 41 C35 53 33 63 29 75Z",
 };
 
-export default function AvatarIllustration({ preferences, speaking = false, size = 88 }) {
+export default function AvatarIllustration({ preferences, speaking = false, state = "idle", size = 88 }) {
   const id = useId().replace(/:/g, "");
   const style = preferences.style || "human";
   const skin = preferences.skin || "#D99A75";
@@ -19,6 +19,7 @@ export default function AvatarIllustration({ preferences, speaking = false, size
   return (
     <svg
       className={`nova-avatar-art ${speaking ? "is-speaking" : ""}`}
+      data-state={state}
       width={size}
       height={size}
       viewBox="0 0 160 160"
@@ -64,9 +65,9 @@ export default function AvatarIllustration({ preferences, speaking = false, size
             <path d="M43 57 L32 20 Q55 22 69 44 Q80 39 91 44 Q106 22 128 20 L117 61 Q132 83 119 111 Q108 135 80 135 Q52 135 41 111 Q28 83 43 57Z" fill={hair} />
             <path d="M45 52 L38 29 Q54 34 67 50Z M115 52 L122 29 Q106 34 93 50Z" fill="#F7B7A1" />
             <path d="M47 66 Q48 48 80 48 Q112 48 113 66 L107 104 Q100 126 80 126 Q60 126 53 104Z" fill={skin} />
-            <ellipse cx="66" cy="83" rx="4" ry="5" fill="#172033" />
-            <ellipse cx="94" cy="83" rx="4" ry="5" fill="#172033" />
-            <path d="M73 98 Q80 104 87 98" fill="none" stroke="#9D4F52" strokeWidth="3" strokeLinecap="round" />
+            <ellipse className="nova-avatar-eye" cx="66" cy="83" rx="4" ry="5" fill="#172033" />
+            <ellipse className="nova-avatar-eye" cx="94" cy="83" rx="4" ry="5" fill="#172033" />
+            <path className="nova-avatar-mouth" d="M73 98 Q80 104 87 98" fill="none" stroke="#9D4F52" strokeWidth="3" strokeLinecap="round" />
             <path d="M72 105 Q80 111 88 105" fill="#F5E9D7" />
             <path d="M38 151 Q42 128 67 126 H93 Q118 128 122 151Z" fill={`url(#avatar-shirt-${id})`} />
           </>
