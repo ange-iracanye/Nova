@@ -64,3 +64,12 @@
 .nova-tutor-avatar__wave i:nth-child(3) { animation-delay: .24s; }
 .nova-tutor-avatar__wave i:nth-child(4) { animation-delay: .36s; }
 @keyframes nova-avatar-wave { from { height: 4px; opacity: .58; } to { height: 14px; opacity: 1; } }
+
+
+/* The portrait now uses the shared perspective stage; keep the card geometry stable. */
+.nova-tutor-avatar__portrait .nova-avatar-stage { width: 88px; height: 88px; }
+.nova-tutor-avatar__portrait .nova-avatar-stage__scene { transform-origin: center; }
+@media (max-width: 640px) {
+  .nova-tutor-avatar__portrait,
+  .nova-tutor-avatar__portrait .nova-avatar-stage { width: 72px; height: 72px; }
+}
