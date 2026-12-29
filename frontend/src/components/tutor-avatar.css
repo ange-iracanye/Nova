@@ -103,3 +103,27 @@
 @media (prefers-reduced-motion: reduce) {
   .nova-avatar-voice input[type="range"] { scroll-behavior: auto; }
 }
+
+.nova-avatar-voice-preview {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 1px solid rgba(125,211,252,.2);
+  border-radius: 9px;
+  background: rgba(56,189,248,.07);
+  padding: .4rem .65rem;
+  color: #a5dff3;
+  font-size: .65rem;
+  font-weight: 650;
+  transition: background .18s ease, border-color .18s ease;
+}
+.nova-avatar-voice-preview:hover:not(:disabled) {
+  border-color: rgba(125,211,252,.42);
+  background: rgba(56,189,248,.13);
+}
+.nova-avatar-voice-preview:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
