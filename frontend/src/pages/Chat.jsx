@@ -157,6 +157,21 @@ const QUICK_ACTIONS = [
     Zap,
     "Create a short, realistic study plan for the topic we are discussing.",
   ],
+  [
+    "Example",
+    Lightbulb,
+    "Give me a concrete, step-by-step example that applies the concept we are studying.",
+  ],
+  [
+    "Check understanding",
+    CheckCircle2,
+    "Ask me three short questions to check whether I really understand this topic. Give feedback after each answer.",
+  ],
+  [
+    "Revision sheet",
+    FileText,
+    "Create a structured revision sheet with key definitions, formulas, examples, and common mistakes for this topic.",
+  ],
 ];
 
 /* =========================================================
@@ -3340,6 +3355,15 @@ const conversation =
   className="nova-composer-dock relative z-20 shrink-0 bg-transparent px-3 pb-3 pt-4 sm:px-5 sm:pb-5"
 >
           <div className="nova-composer-inner mx-auto w-full max-w-4xl">
+            {isListening && (
+              <div className="nova-dictation-live mb-2" role="status" aria-live="polite">
+                <NovaAvatarStage preferences={avatarPreferences} size={34} state="listening" />
+                <span>Nova t'écoute</span>
+                <span className="nova-dictation-live__wave" aria-hidden="true"><i /><i /><i /><i /></span>
+                <span className="nova-dictation-live__hint">Parle naturellement</span>
+              </div>
+            )}
+
             {/* QUICK ACTIONS */}
             <div className="nova-quick-actions mb-2 flex gap-1.5 overflow-x-auto pb-1">
               {QUICK_ACTIONS.map(
