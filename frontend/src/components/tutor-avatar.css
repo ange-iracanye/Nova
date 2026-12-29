@@ -73,3 +73,33 @@
   .nova-tutor-avatar__portrait,
   .nova-tutor-avatar__portrait .nova-avatar-stage { width: 72px; height: 72px; }
 }
+
+
+/* Advanced avatar controls: clear disabled state and touch-friendly sliders. */
+.nova-avatar-voice input[type="range"] {
+  min-height: 28px;
+  cursor: pointer;
+  accent-color: var(--nova-accent, #38bdf8);
+}
+.nova-avatar-voice input[type="range"]:disabled {
+  cursor: not-allowed;
+  opacity: .38;
+}
+.nova-avatar-toggle input[type="checkbox"] {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.nova-avatar-editor__note {
+  display: block;
+  line-height: 1.55;
+}
+.nova-tutor-avatar__portrait {
+  perspective: 700px;
+  transform-style: preserve-3d;
+}
+.nova-tutor-avatar__portrait .nova-avatar-stage {
+  overflow: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-avatar-voice input[type="range"] { scroll-behavior: auto; }
+}
