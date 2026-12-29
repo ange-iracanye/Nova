@@ -188,6 +188,22 @@ export default function TutorAvatar({
     speakNext();
   }, [supported, narration, speakNext]);
 
+  const previewVoice = useCallback(() => {
+    if (!supported) return;
+    stop();
+    const sample = new SpeechSynthesisUtterance("Bonjour, je suis Nova. Voici un aperçu de ma voix.");
+    const preferred = voices.find((voice) => voice.name === preferences.voice);
+    const frenchVoice = voices.find((voice) => voice.lang?.toLowerCase().startsWith("fr"));
+    if (preferred) sample.voice = preferred;
+    else if (frenchVoice) sample.voice = frenchVoice;
+    sample.lang = preferred?.lang || frenchVoice?.lang || "fr-FR";
+    sample.rate = Number(preferences.rate) || 1;
+    sample.onstart = () => setSpeaking(true);
+    sample.onend = () => setSpeaking(false);
+    sample.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(sample);
+  }, [supported, stop, voices, preferences.voice, preferences.rate]);
+
   useEffect(() => {
     setPreferences(readPreferences(storageKey));
   }, [storageKey]);
@@ -399,6 +415,9 @@ export default function TutorAvatar({
               <option value="">Choisir automatiquement selon la langue</option>
               {voices.map((voice) => <option key={voice.name + voice.lang} value={voice.name}>{voice.name} · {voice.lang}</option>)}
             </select>
+            <button type="button" className="nova-avatar-voice-preview" onClick={previewVoice} disabled={!supported}>
+              <Play size={13} /> Tester cette voix
+            </button>
           </label>
           <label className="nova-avatar-fieldset nova-avatar-voice">
             <span className="nova-avatar-rate"><span>Vitesse de parole</span><strong>{Number(preferences.rate).toFixed(1)}×</strong></span>
