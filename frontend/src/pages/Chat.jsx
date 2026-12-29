@@ -53,8 +53,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
 import TutorAvatar from "../components/TutorAvatar";
-import AvatarIllustration from "../components/AvatarIllustration";
+import NovaAvatarStage from "../components/NovaAvatarStage";
+import SavedAnswersMenu from "../components/SavedAnswersMenu";
 import "../chat-fixes.css";
+import "../chat-visuals.css";
 
 /* =========================================================
    NOVA CHAT
@@ -140,6 +142,36 @@ const QUICK_ACTIONS = [
     "Summarize",
     FileText,
     "Summarize the key points from your last answer.",
+  ],
+  [
+    "Simplify",
+    Lightbulb,
+    "Explain your last answer again using simpler words and a small example.",
+  ],
+  [
+    "Flashcards",
+    FileText,
+    "Turn the key ideas from our discussion into concise question-and-answer flashcards.",
+  ],
+  [
+    "Study plan",
+    Zap,
+    "Create a short, realistic study plan for the topic we are discussing.",
+  ],
+  [
+    "Example",
+    Lightbulb,
+    "Give me a concrete, step-by-step example that applies the concept we are studying.",
+  ],
+  [
+    "Check understanding",
+    CheckCircle2,
+    "Ask me three short questions to check whether I really understand this topic. Give feedback after each answer.",
+  ],
+  [
+    "Revision sheet",
+    FileText,
+    "Create a structured revision sheet with key definitions, formulas, examples, and common mistakes for this topic.",
   ],
 ];
 
@@ -424,6 +456,19 @@ async function streamText(
    MESSAGE COMPONENT
    ========================================================= */
 
+function ThinkingIndicator() {
+  return (
+    <div className="nova-thinking-indicator" role="status" aria-live="polite">
+      <span className="nova-thinking-orb" aria-hidden="true"><Sparkles size={15} /></span>
+      <span className="nova-thinking-copy">
+        <strong>Nova is thinking</strong>
+        <small>Finding the clearest way to help</small>
+      </span>
+      <span className="nova-thinking-bars" aria-hidden="true"><i /><i /><i /></span>
+    </div>
+  );
+}
+
 function Message({
   message,
   avatarUrl,
@@ -443,12 +488,12 @@ function Message({
 
   return (
     <article
-      className={`nova-chat-message-row flex w-full ${
+      className={`nova-chat-message-row nova-message-enter ${message.streaming ? "nova-message-streaming" : ""} flex w-full ${
         isUser ? "justify-end" : "justify-start"
       }`}
     >
       <div
-        className={`nova-chat-message-inner flex w-full max-w-5xl gap-3 md:gap-4 ${
+        className={`nova-chat-message-inner flex w-full max-w-4xl gap-3 md:gap-4 ${
           isUser ? "flex-row-reverse" : ""
         }`}
       >
@@ -468,12 +513,12 @@ function Message({
               <User size={17} />
             )
           ) : (
-            <AvatarIllustration preferences={avatarPreferences} size={40} />
+            <NovaAvatarStage preferences={avatarPreferences} size={40} state={message.streaming ? "thinking" : message.error ? "error" : message.text ? "success" : "idle"} />
           )}
         </div>
 
         <div
-          className={`nova-chat-message-bubble min-w-0 max-w-[calc(100%-3.5rem)] rounded-2xl border px-4 py-3 md:px-5 md:py-4 ${
+          className={`nova-chat-message-bubble min-w-0 max-w-[calc(100%-3.5rem)] rounded-[22px] border px-4 py-3 md:px-5 md:py-4 ${
             isUser
               ? "rounded-tr-md border-sky-400/20 bg-sky-600 text-white"
               : message.error
@@ -486,9 +531,7 @@ function Message({
               Nova
 
               {message.streaming && (
-                <span className="normal-case tracking-normal">
-                  • generating
-                </span>
+                <span className="nova-streaming-status normal-case tracking-normal"><i /> Generating</span>
               )}
             </div>
           )}
@@ -632,13 +675,7 @@ function Message({
               </ReactMarkdown>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <LoaderCircle
-                size={15}
-                className="animate-spin"
-              />
-              Nova is thinking...
-            </div>
+            <ThinkingIndicator />
           )}
 
           {!isUser &&
@@ -653,6 +690,8 @@ function Message({
                   <Copy size={13} />
                   Copy
                 </button>
+
+                <SavedAnswersMenu text={message.text} question={question} userKey={avatarUserKey} />
 
                 <button
                   type="button"
@@ -2575,14 +2614,14 @@ const conversation =
           =================================================== */}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[320px] shrink-0 flex-col border-r border-white/[.07] bg-[#070a11]/95 shadow-2xl backdrop-blur-2xl transition-transform duration-300 md:relative md:z-auto md:translate-x-0 ${
+        className={`nova-chat-sidebar fixed inset-y-0 left-0 z-40 flex w-[320px] shrink-0 flex-col border-r border-white/[.07] bg-[#070a11]/95 shadow-2xl backdrop-blur-2xl transition-transform duration-300 md:relative md:z-auto md:translate-x-0 ${
           sidebar
             ? "translate-x-0"
             : "-translate-x-full md:-ml-[320px]"
         }`}
       >
         {/* SIDEBAR HEADER */}
-        <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4">
+        <div className="nova-sidebar-header flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] px-4">
           <button
             onClick={() =>
               navigate("/")
@@ -2621,7 +2660,7 @@ const conversation =
           <button
             onClick={newChat}
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.065] px-4 py-3.5 text-sm font-semibold transition hover:bg-white/[.1] disabled:cursor-not-allowed disabled:opacity-50"
+            className="nova-new-chat-button flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.065] px-4 py-3.5 text-sm font-semibold transition hover:bg-white/[.1] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={17} />
             New Chat
@@ -2650,7 +2689,7 @@ const conversation =
                   )
                 }
                 placeholder="Search chats..."
-                className="w-full rounded-xl border border-white/[.07] bg-black/20 py-2.5 pl-9 pr-12 text-xs outline-none placeholder:text-slate-600 focus:border-sky-400/20"
+                className="nova-history-search w-full rounded-xl border border-white/[.07] bg-black/20 py-2.5 pl-9 pr-12 text-xs outline-none placeholder:text-slate-600 focus:border-sky-400/20"
               />
 
               <kbd className="absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-600 lg:block">
@@ -2746,7 +2785,7 @@ const conversation =
                   return (
                     <div
                       key={item.id}
-                      className={`group relative rounded-xl border ${
+                      className={`nova-history-item group relative rounded-xl border ${active ? "is-active" : ""} ${
                         active
                           ? "border-white/[.09] bg-white/[.055]"
                           : "border-transparent hover:border-white/[.05] hover:bg-white/[.025]"
@@ -2760,6 +2799,7 @@ const conversation =
                         }
                         disabled={loading}
                         className="w-full px-3 py-3 text-left"
+                        aria-current={active ? "page" : undefined}
                       >
                         <div className="flex items-start gap-2.5">
                           <MessageSquare
@@ -2907,9 +2947,9 @@ const conversation =
           MAIN
           =================================================== */}
 
-      <section className="relative z-10 flex min-w-0 flex-1 flex-col">
+      <section className="nova-chat-workspace relative z-10 flex min-w-0 flex-1 flex-col">
         {/* HEADER */}
-        <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/[.07] bg-[#05070c]/80 px-3 backdrop-blur-2xl sm:px-5">
+        <header className="nova-chat-topbar flex h-[72px] shrink-0 items-center justify-between border-b border-white/[.07] bg-[#05070c]/80 px-3 backdrop-blur-2xl sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               onClick={() =>
@@ -2932,7 +2972,7 @@ const conversation =
             <div className="hidden h-7 w-px bg-white/[.07] sm:block" />
 
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[.05]">
+              <div className="nova-brand-mark flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[.05]">
                 <Sparkles size={16} />
               </div>
 
@@ -2966,6 +3006,7 @@ const conversation =
                       ? "Offline"
                       : "Connecting"}
                   </span>
+                  {loading && <span className="nova-header-activity"><i /> Replying</span>}
                 </div>
               </div>
             </div>
@@ -3177,26 +3218,28 @@ const conversation =
 
         <main
           ref={container}
-          className="nova-scrollbar min-h-0 flex-1 overflow-y-auto"
+          aria-busy={loading}
+          className="nova-chat-timeline nova-scrollbar min-h-0 flex-1 overflow-y-auto"
         >
           {!messages.length ? (
-            <div className="mx-auto flex min-h-full w-full max-w-4xl items-center justify-center px-4 py-12">
+            <div className="nova-empty-state mx-auto flex min-h-full w-full max-w-4xl items-center justify-center px-4 py-12">
               <div className="w-full">
-                <div className="text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] border border-white/10 bg-white/[.045] shadow-2xl">
-                    <Sparkles size={26} />
+                <div className="nova-empty-copy text-center">
+                  <div className="nova-empty-emblem mx-auto flex h-24 w-24 items-center justify-center rounded-[28px] border border-white/10 bg-white/[.045] shadow-2xl">
+                    <span className="nova-empty-emblem__ring" aria-hidden="true" />
+                    <NovaAvatarStage preferences={avatarPreferences} size={88} state="idle" />
                   </div>
 
-                  <p className="mt-7 text-[10px] font-bold uppercase tracking-[.25em] text-slate-600">
-                    NOVA AI
+                  <p className="nova-empty-kicker mt-7 text-[10px] font-bold uppercase tracking-[.25em] text-slate-600">
+                    YOUR AI LEARNING SPACE
                   </p>
 
-                  <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+                  <h1 className="nova-empty-title mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                     What are you learning
                     today?
                   </h1>
 
-                  <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-500">
+                  <p className="nova-empty-description mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-500">
                     Ask Nova to explain a
                     concept, guide you
                     through a problem, quiz
@@ -3223,7 +3266,7 @@ const conversation =
                 </div>
 
                 {/* STARTERS */}
-                <div className="mt-10 grid gap-2 sm:grid-cols-2">
+                <div className="nova-starter-grid mt-10 grid gap-2 sm:grid-cols-2">
                   {STARTERS.map(
                     ([label, prompt]) => (
                       <button
@@ -3233,7 +3276,7 @@ const conversation =
                             prompt
                           )
                         }
-                        className="group rounded-2xl border border-white/[.07] bg-white/[.025] p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[.045]"
+                        className="nova-starter-card group rounded-2xl border border-white/[.07] bg-white/[.025] p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[.045]"
                       >
                         <div className="flex items-center gap-2.5">
                           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[.07] bg-white/[.03] text-slate-500">
@@ -3259,7 +3302,7 @@ const conversation =
               </div>
             </div>
           ) : (
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 px-4 py-6 md:px-6 md:py-8">
+            <div className="nova-message-list mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-6 md:px-6 md:py-8" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation messages">
               {visibleMessages.map(
                 (message, index) => (
                   <Message
@@ -3312,11 +3355,20 @@ const conversation =
             ================================================= */}
 
         <div
-  className="relative z-20 shrink-0 bg-transparent px-3 pb-3 pt-4 sm:px-5 sm:pb-5"
+  className="nova-composer-dock relative z-20 shrink-0 bg-transparent px-3 pb-3 pt-4 sm:px-5 sm:pb-5"
 >
-          <div className="mx-auto w-full max-w-4xl">
+          <div className="nova-composer-inner mx-auto w-full max-w-4xl">
+            {isListening && (
+              <div className="nova-dictation-live mb-2" role="status" aria-live="polite">
+                <NovaAvatarStage preferences={avatarPreferences} size={34} state="listening" />
+                <span>Nova t'écoute</span>
+                <span className="nova-dictation-live__wave" aria-hidden="true"><i /><i /><i /><i /></span>
+                <span className="nova-dictation-live__hint">Parle naturellement</span>
+              </div>
+            )}
+
             {/* QUICK ACTIONS */}
-            <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+            <div className="nova-quick-actions mb-2 flex gap-1.5 overflow-x-auto pb-1">
               {QUICK_ACTIONS.map(
                 ([label, Icon, text]) => (
                   <button
@@ -3347,7 +3399,7 @@ const conversation =
               </div>
             )}
             <div
-              className={`rounded-[22px] border bg-transparent p-2 shadow-2xl backdrop-blur-xl ${
+              className={`nova-composer-card rounded-[24px] border bg-transparent p-2 shadow-2xl backdrop-blur-xl ${
                 loading
                   ? "border-sky-400/15"
                   : "border-white/[.09]"
@@ -3388,7 +3440,7 @@ const conversation =
                       ? "Nova is working..."
                       : "Ask Nova anything..."
                   }
-                  className="min-h-[52px] max-h-48 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-3.5 text-sm leading-6 outline-none placeholder:text-slate-600"
+                  className="nova-composer-input min-h-[52px] max-h-48 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-3.5 text-sm leading-6 outline-none placeholder:text-slate-600"
                 />
 
                 <div className="mb-1 flex items-center gap-1">

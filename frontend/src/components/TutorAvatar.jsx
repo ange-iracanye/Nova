@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mic2, Pause, Play, Settings2, Volume2, X, Glasses, Sparkles } from "lucide-react";
-import AvatarIllustration from "./AvatarIllustration";
+import NovaAvatarStage from "./NovaAvatarStage";
 import "./tutor-avatar.css";
 
 const STORAGE_PREFIX = "nova_avatar_preferences:";
@@ -17,6 +17,8 @@ const DEFAULTS = {
   voice: "",
   rate: 1,
   autoSpeak: true,
+  depthEnabled: true,
+  depth: 1,
 };
 
 const PALETTES = {
@@ -186,6 +188,22 @@ export default function TutorAvatar({
     speakNext();
   }, [supported, narration, speakNext]);
 
+  const previewVoice = useCallback(() => {
+    if (!supported) return;
+    stop();
+    const sample = new SpeechSynthesisUtterance("Bonjour, je suis Nova. Voici un aperçu de ma voix.");
+    const preferred = voices.find((voice) => voice.name === preferences.voice);
+    const frenchVoice = voices.find((voice) => voice.lang?.toLowerCase().startsWith("fr"));
+    if (preferred) sample.voice = preferred;
+    else if (frenchVoice) sample.voice = frenchVoice;
+    sample.lang = preferred?.lang || frenchVoice?.lang || "fr-FR";
+    sample.rate = Number(preferences.rate) || 1;
+    sample.onstart = () => setSpeaking(true);
+    sample.onend = () => setSpeaking(false);
+    sample.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(sample);
+  }, [supported, stop, voices, preferences.voice, preferences.rate]);
+
   useEffect(() => {
     setPreferences(readPreferences(storageKey));
   }, [storageKey]);
@@ -281,7 +299,7 @@ export default function TutorAvatar({
     <section className="nova-tutor-avatar" aria-label="Avatar et explication orale de Nova">
       <div className="nova-tutor-avatar__main">
         <div className={`nova-tutor-avatar__portrait ${speaking ? "is-speaking" : ""}`}>
-          <AvatarIllustration preferences={preferences} speaking={speaking} size={88} />
+          <NovaAvatarStage preferences={preferences} size={88} state={speaking ? "speaking" : explanationLoading ? "thinking" : "idle"} />
           <span className={`nova-tutor-avatar__presence ${speaking ? "is-speaking" : ""}`} />
         </div>
         <div className="nova-tutor-avatar__content">
@@ -289,6 +307,7 @@ export default function TutorAvatar({
           <div className="nova-tutor-avatar__title">Je t'explique la réponse</div>
           <p className="nova-tutor-avatar__status" aria-live="polite">
             {explanationLoading ? "Je prépare une explication claire…" : speaking ? "Nova est en train de parler" : supported ? "Ton tuteur est prêt à expliquer" : "La lecture vocale n'est pas disponible ici"}
+            {speaking && <span className="nova-tutor-avatar__wave" aria-hidden="true"><i /><i /><i /><i /></span>}
           </p>
         </div>
         <div className="nova-tutor-avatar__actions">
@@ -380,12 +399,25 @@ export default function TutorAvatar({
             <span><Volume2 size={15} /> Parler automatiquement après chaque réponse</span>
             <input type="checkbox" checked={preferences.autoSpeak} onChange={(event) => update({ autoSpeak: event.target.checked })} />
           </label>
+
+          <label className="nova-avatar-toggle">
+            <span><Sparkles size={15} /> Effets 3D interactifs</span>
+            <input type="checkbox" checked={preferences.depthEnabled !== false} onChange={(event) => update({ depthEnabled: event.target.checked })} />
+          </label>
+          <label className="nova-avatar-fieldset nova-avatar-voice">
+            <span className="nova-avatar-rate"><span>Profondeur 3D</span><strong>{Math.round((Number(preferences.depth) || 1) * 100)}%</strong></span>
+            <input type="range" min="0" max="1.5" step="0.1" value={preferences.depth ?? 1} disabled={preferences.depthEnabled === false} onChange={(event) => update({ depth: Number(event.target.value) })} />
+            <span className="nova-avatar-editor__note">La profondeur réagit doucement aux mouvements de la souris. Désactive-la pour une interface plus statique.</span>
+          </label>
           <label className="nova-avatar-fieldset nova-avatar-voice">
             <span>Voix</span>
             <select value={preferences.voice} onChange={(event) => update({ voice: event.target.value })}>
               <option value="">Choisir automatiquement selon la langue</option>
               {voices.map((voice) => <option key={voice.name + voice.lang} value={voice.name}>{voice.name} · {voice.lang}</option>)}
             </select>
+            <button type="button" className="nova-avatar-voice-preview" onClick={previewVoice} disabled={!supported}>
+              <Play size={13} /> Tester cette voix
+            </button>
           </label>
           <label className="nova-avatar-fieldset nova-avatar-voice">
             <span className="nova-avatar-rate"><span>Vitesse de parole</span><strong>{Number(preferences.rate).toFixed(1)}×</strong></span>
