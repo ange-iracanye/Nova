@@ -53,6 +53,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import CodeBlock from "../components/CodeBlock";
 import { normalizeMathMarkdown } from "../components/mathMarkdown";
 import TutorAvatar from "../components/TutorAvatar";
+import NovaAvatarStage from "../components/NovaAvatarStage";
 import AvatarIllustration from "../components/AvatarIllustration";
 import "../chat-fixes.css";
 import "../chat-visuals.css";
@@ -141,6 +142,21 @@ const QUICK_ACTIONS = [
     "Summarize",
     FileText,
     "Summarize the key points from your last answer.",
+  ],
+  [
+    "Simplify",
+    Lightbulb,
+    "Explain your last answer again using simpler words and a small example.",
+  ],
+  [
+    "Flashcards",
+    FileText,
+    "Turn the key ideas from our discussion into concise question-and-answer flashcards.",
+  ],
+  [
+    "Study plan",
+    Zap,
+    "Create a short, realistic study plan for the topic we are discussing.",
   ],
 ];
 
@@ -482,7 +498,7 @@ function Message({
               <User size={17} />
             )
           ) : (
-            <AvatarIllustration preferences={avatarPreferences} size={40} />
+            <NovaAvatarStage preferences={avatarPreferences} size={40} state={message.streaming ? "thinking" : message.error ? "error" : "idle"} />
           )}
         </div>
 
@@ -3192,9 +3208,9 @@ const conversation =
             <div className="nova-empty-state mx-auto flex min-h-full w-full max-w-4xl items-center justify-center px-4 py-12">
               <div className="w-full">
                 <div className="nova-empty-copy text-center">
-                  <div className="nova-empty-emblem mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] border border-white/10 bg-white/[.045] shadow-2xl">
+                  <div className="nova-empty-emblem mx-auto flex h-24 w-24 items-center justify-center rounded-[28px] border border-white/10 bg-white/[.045] shadow-2xl">
                     <span className="nova-empty-emblem__ring" aria-hidden="true" />
-                    <Sparkles size={26} />
+                    <NovaAvatarStage preferences={avatarPreferences} size={88} state="idle" />
                   </div>
 
                   <p className="nova-empty-kicker mt-7 text-[10px] font-bold uppercase tracking-[.25em] text-slate-600">
