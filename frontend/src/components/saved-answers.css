@@ -65,3 +65,30 @@
 @media (prefers-reduced-motion: reduce) {
   .nova-saved-answers-popover { scroll-behavior: auto; }
 }
+
+.nova-saved-answers-heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.nova-saved-answers-heading-actions button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  color: #94a3b8;
+}
+.nova-saved-answers-heading-actions button:hover:not(:disabled) {
+  background: rgba(255,255,255,.07);
+  color: #e0f2fe;
+}
+.nova-saved-answers-heading-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .35;
+}
+.nova-saved-answers-heading-actions button:focus-visible,
+.nova-saved-answer button:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
