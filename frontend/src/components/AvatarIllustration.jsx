@@ -82,7 +82,7 @@ export default function AvatarIllustration({ preferences, speaking = false, stat
             <path d="M125 69 Q131 97 119 111" fill="none" stroke={skin} strokeWidth="8" strokeLinecap="round" />
             <path d="M57 77 Q64 72 71 77" fill="none" stroke="#3B2A2A" strokeWidth="2.8" strokeLinecap="round" />
             <path d="M89 77 Q96 72 103 77" fill="none" stroke="#3B2A2A" strokeWidth="2.8" strokeLinecap="round" />
-            <ellipse className="nova-avatar-blink" cx="64" cy="86" rx="3.5" ry="4.5" fill="#182438" />
+            <ellipse className="nova-avatar-eye nova-avatar-blink" cx="64" cy="86" rx="3.5" ry="4.5" fill="#182438" />
             <ellipse className="nova-avatar-blink" cx="96" cy="86" rx="3.5" ry="4.5" fill="#182438" />
             <path d="M78 88 Q74 98 80 99" fill="none" stroke="#A96D5C" strokeWidth="2" strokeLinecap="round" />
             {speaking ? (
