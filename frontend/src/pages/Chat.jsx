@@ -513,7 +513,7 @@ function Message({
               <User size={17} />
             )
           ) : (
-            <NovaAvatarStage preferences={avatarPreferences} size={40} state={message.streaming ? "thinking" : message.error ? "error" : "idle"} />
+            <NovaAvatarStage preferences={avatarPreferences} size={40} state={message.streaming ? "thinking" : message.error ? "error" : message.text ? "success" : "idle"} />
           )}
         </div>
 
