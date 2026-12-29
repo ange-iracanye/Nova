@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bookmark, BookmarkCheck, Copy, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Copy, Download, X } from "lucide-react";
 import "./saved-answers.css";
 
 function readSaved(key) {
@@ -64,6 +64,23 @@ export default function SavedAnswersMenu({ text = "", question = "", userKey = "
     }
   };
 
+  const exportSaved = () => {
+    if (!saved.length) return;
+    const markdown = saved.map((item) => {
+      const heading = item.question || "Réponse enregistrée";
+      return "## " + heading + "\n\n" + item.text;
+    }).join("\n\n---\n\n");
+    const blob = new Blob(["# Mes réponses Nova\n\n" + markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "nova-reponses-enregistrees.md";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <span className="nova-saved-answers-control">
       <button
@@ -93,7 +110,10 @@ export default function SavedAnswersMenu({ text = "", question = "", userKey = "
               <strong>Réponses enregistrées</strong>
               <small>{saved.length} élément{saved.length === 1 ? "" : "s"} sur cet appareil</small>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer"><X size={15} /></button>
+            <div className="nova-saved-answers-heading-actions">
+              <button type="button" onClick={exportSaved} disabled={!saved.length} aria-label="Exporter les réponses enregistrées" title="Exporter en Markdown"><Download size={14} /></button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer"><X size={15} /></button>
+            </div>
           </div>
           {saved.length ? (
             <div className="nova-saved-answers-list">
