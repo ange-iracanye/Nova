@@ -22,8 +22,7 @@ export default function AvatarIllustration({ preferences, speaking = false, size
       width={size}
       height={size}
       viewBox="0 0 160 160"
-      role="img"
-      aria-label={speaking ? "Nova est en train de parler" : "Avatar personnalisé de Nova"}
+      aria-hidden="true"
     >
       <defs>
         <linearGradient id={`avatar-bg-${id}`} x1="0" y1="0" x2="1" y2="1">
