@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mic2, Pause, Play, Settings2, Volume2, X, Glasses, Sparkles } from "lucide-react";
-import AvatarIllustration from "./AvatarIllustration";
+import NovaAvatarStage from "./NovaAvatarStage";
 import "./tutor-avatar.css";
 
 const STORAGE_PREFIX = "nova_avatar_preferences:";
@@ -281,7 +281,7 @@ export default function TutorAvatar({
     <section className="nova-tutor-avatar" aria-label="Avatar et explication orale de Nova">
       <div className="nova-tutor-avatar__main">
         <div className={`nova-tutor-avatar__portrait ${speaking ? "is-speaking" : ""}`}>
-          <AvatarIllustration preferences={preferences} speaking={speaking} size={88} />
+          <NovaAvatarStage preferences={preferences} size={88} state={speaking ? "speaking" : explanationLoading ? "thinking" : "idle"} />
           <span className={`nova-tutor-avatar__presence ${speaking ? "is-speaking" : ""}`} />
         </div>
         <div className="nova-tutor-avatar__content">
