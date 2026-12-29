@@ -17,6 +17,8 @@ const DEFAULTS = {
   voice: "",
   rate: 1,
   autoSpeak: true,
+  depthEnabled: true,
+  depth: 1,
 };
 
 const PALETTES = {
@@ -380,6 +382,16 @@ export default function TutorAvatar({
           <label className="nova-avatar-toggle">
             <span><Volume2 size={15} /> Parler automatiquement après chaque réponse</span>
             <input type="checkbox" checked={preferences.autoSpeak} onChange={(event) => update({ autoSpeak: event.target.checked })} />
+          </label>
+
+          <label className="nova-avatar-toggle">
+            <span><Sparkles size={15} /> Effets 3D interactifs</span>
+            <input type="checkbox" checked={preferences.depthEnabled !== false} onChange={(event) => update({ depthEnabled: event.target.checked })} />
+          </label>
+          <label className="nova-avatar-fieldset nova-avatar-voice">
+            <span className="nova-avatar-rate"><span>Profondeur 3D</span><strong>{Math.round((Number(preferences.depth) || 1) * 100)}%</strong></span>
+            <input type="range" min="0" max="1.5" step="0.1" value={preferences.depth ?? 1} disabled={preferences.depthEnabled === false} onChange={(event) => update({ depth: Number(event.target.value) })} />
+            <span className="nova-avatar-editor__note">La profondeur réagit doucement aux mouvements de la souris. Désactive-la pour une interface plus statique.</span>
           </label>
           <label className="nova-avatar-fieldset nova-avatar-voice">
             <span>Voix</span>
